@@ -26,6 +26,7 @@ import type {
   GeoJsonPolygon,
   LiveUnitDto,
   RouteDto,
+  TrackPointDto,
   Uuid,
 } from '../../types/api';
 import { formatRelativeTime, NUEVO_LAREDO_CENTER } from '../../utils/date';
@@ -62,6 +63,8 @@ export interface AxizMapProps {
   routes?: Pick<RouteDto, 'id' | 'name' | 'path' | 'corridorMeters'>[];
   liveUnits?: LiveUnitDto[];
   selectedUnitId?: Uuid | null;
+  trackPath?: GeoJsonLineString | null;
+  trackPoints?: TrackPointDto[];
   draftGeofence?: DraftGeofencePreview | null;
   draftRoute?: DraftRoutePreview | null;
   interactionMode?: MapInteractionMode;
@@ -77,6 +80,8 @@ export interface AxizMapProps {
 const SOURCE_GEOFENCES = 'axiz-geofences-src';
 const SOURCE_CORRIDORS = 'axiz-corridors-src';
 const SOURCE_ROUTES = 'axiz-routes-src';
+const SOURCE_TRACK_LINE = 'axiz-track-line-src';
+const SOURCE_TRACK_POINTS = 'axiz-track-points-src';
 const SOURCE_DRAFT_GEOFENCE = 'axiz-draft-geofence-src';
 const SOURCE_DRAFT_CORRIDOR = 'axiz-draft-corridor-src';
 const SOURCE_DRAFT_ROUTE = 'axiz-draft-route-src';
@@ -87,6 +92,8 @@ export function AxizMap({
   routes = [],
   liveUnits = [],
   selectedUnitId = null,
+  trackPath = null,
+  trackPoints = [],
   draftGeofence = null,
   draftRoute = null,
   interactionMode = 'view',
@@ -289,6 +296,44 @@ export function AxizMap({
         },
       });
 
+      // Historical / Simulated Trajectory Line + Sample Points (inside vs outside corridor)
+      map.addSource(SOURCE_TRACK_LINE, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-track-line-layer',
+        type: 'line',
+        source: SOURCE_TRACK_LINE,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#0d9488',
+          'line-width': 4,
+          'line-dasharray': [2, 1],
+        },
+      });
+
+      map.addSource(SOURCE_TRACK_POINTS, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-track-points-layer',
+        type: 'circle',
+        source: SOURCE_TRACK_POINTS,
+        paint: {
+          'circle-radius': 5.5,
+          'circle-color': [
+            'case',
+            ['==', ['get', 'insideCorridor'], false],
+            '#DC2626',
+            '#10B981',
+          ],
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+
       // Initialize Terra Draw for interactive Circle and Polygon creation
       const draw = new TerraDraw({
         adapter: new TerraDrawMapLibreGLAdapter({ map }),
@@ -462,6 +507,43 @@ export function AxizMap({
     if (!styleReady || !map || !focusBounds) return;
     map.fitBounds(focusBounds, { padding: 55, maxZoom: 15, duration: 750 });
   }, [focusBounds, styleReady]);
+
+  // 7b. Sync Historical / Simulated Track Line & Points
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map) return;
+
+    const lineSrc = map.getSource(SOURCE_TRACK_LINE) as GeoJSONSource | undefined;
+    const ptsSrc = map.getSource(SOURCE_TRACK_POINTS) as GeoJSONSource | undefined;
+
+    if (trackPath && trackPath.coordinates.length >= 2) {
+      lineSrc?.setData({
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: trackPath,
+            properties: {},
+          },
+        ],
+      });
+    } else {
+      lineSrc?.setData({ type: 'FeatureCollection', features: [] });
+    }
+
+    ptsSrc?.setData({
+      type: 'FeatureCollection',
+      features: trackPoints.map((pt, idx) => ({
+        type: 'Feature' as const,
+        geometry: pt.location,
+        properties: {
+          idx,
+          insideCorridor: pt.insideCorridor !== false,
+          speedKmh: pt.speedKmh ?? 0,
+        },
+      })),
+    });
+  }, [trackPath, trackPoints, styleReady]);
 
   // 8. Fly to specific unit center when selected from live fleet panel
   useEffect(() => {
