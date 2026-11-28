@@ -244,3 +244,19 @@ Se implementó `IExceptionHandler` para traducir de forma uniforme las excepcion
 ### 14.2 Panel C4 de Supervisión de Flota y Máquina de Estados de Alertas (`/monitor`)
 - **Marcadores accesibles sobre MapLibre (`AxizMap.tsx`)**: Renderiza cada tractocamión sobre sus corredores y geocercas en Nuevo Laredo combinando color semántico, ícono y número económico (`🟢 T-101`, `🚨 T-102`, `🅿️ T-103`), además de ventana emergente con velocidad, operador y antigüedad relativa (`"hace 38 s"`).
 - **Flujo de Atención de Alertas (`LiveMonitorPage.tsx` + `AlertResolutionModal.tsx`)**: Implementa en interfaz las transiciones del **Patrón State** (`New → InReview → Resolved | Dismissed`), exigiendo motivo obligatorio de al menos 5 caracteres al validar o descartar como falsa alarma y distinguiendo alertas históricas sincronizadas tras pérdida de señal (`isHistorical`).
+
+
+---
+
+## Fase 15 — Historial de Recorridos (`1h – 24h`) y Simulador Interactivo de Telemetría GPS (`feature/frontend-history-and-simulator`)
+
+### 15.1 Auditoría Histórica de Trayectorias y Eventos (`/historial`)
+- **Superposición de Corredor Autorizado y Traza Real (`HistoryPage.tsx` + `AxizMap.tsx`)**: Consume `GET /api/units/{unitId}/track?from=&to=` con selectores rápidos de **`1 h`**, **`6 h`**, **`12 h`** (por defecto) y **`24 h`**, descargando en paralelo los corredores asociados (`GET /api/routes/{id}`) para pintarlos como envolvente inferior y superponer encima la línea real y cada muestra GPS coloreada según `insideCorridor` (verde en ruta / rojo fuera de corredor).
+- **Línea de Tiempo Cronológica**: Presenta todos los eventos del periodo (`TripStarted`, `Stop`, `Alert`, `TripFinished`) y la tabla de lecturas GPS formateadas en la zona horaria `America/Matamoros` con enfoque rápido sobre el mapa.
+
+### 15.2 Simulador de Telemetría GPS con `@turf/turf`, Cola Offline e Idempotencia (`/simulador`)
+- **Interpolación Geoespacial (`SimulatorPage.tsx`)**: Emplea `@turf/turf` (`along`, `bearing`, `destination`, `length`) sobre la geometría `LineString` del viaje activo para proyectar coordenadas realistas dentro del corredor o desplazadas perpendicularmente fuera de `corridorMeters`.
+- **Tres Escenarios Clave de Demostración (`POST /api/telemetry/batch`)**:
+  1. **Recorrido normal**: Avance puntual o automático cada 3 segundos dentro del margen autorizado con UUID v4 generado en cliente (`crypto.randomUUID()`).
+  2. **Desvío fuera de corredor**: Emisión de 2 posiciones consecutivas fuera del margen autorizado para activar en vivo la regla `DeviationRule` y disparar notificaciones SignalR + SMTP en `/monitor`.
+  3. **Pérdida / recuperación de señal e idempotencia**: Modo sin señal que almacena las lecturas en una cola local (`localStorage`) conservando su `capturedAt` UTC original para sincronizarlas posteriormente en lote, además de un botón de reenvío idempotente que demuestra cómo el backend descarta UUIDs duplicados (`duplicates`) sin error.
