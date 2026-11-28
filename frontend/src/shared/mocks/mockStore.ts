@@ -1,10 +1,15 @@
 import { ApiError } from '../api/httpClient';
 import type {
+  AlertDto,
+  AlertStatus,
+  AlertType,
   CreateOperatorRequest,
   CreateTripRequest,
   CreateUnitRequest,
+  DashboardSummaryDto,
   GeofenceDto,
   GeofenceKind,
+  LiveUnitDto,
   OperatorDto,
   PagedResult,
   PreviewRouteRequest,
@@ -23,7 +28,7 @@ import type {
 import { toUtcIsoString } from '../utils/date';
 import { computeLineDistanceMeters } from '../utils/geoJsonBuilders';
 
-const MOCK_DB_STORAGE_KEY = 'axiz_geo_mock_db_v2';
+const MOCK_DB_STORAGE_KEY = 'axiz_geo_mock_db_v3';
 
 interface MockDbState {
   units: UnitDto[];
@@ -31,6 +36,8 @@ interface MockDbState {
   routes: RouteDto[];
   geofences: GeofenceDto[];
   trips: TripDto[];
+  liveFleet: LiveUnitDto[];
+  alerts: AlertDto[];
 }
 
 function buildInitialMockDb(): MockDbState {
@@ -160,9 +167,9 @@ function buildInitialMockDb(): MockDbState {
       operator: { id: operators[0].id, fullName: operators[0].fullName },
       route: { id: routes[0].id, name: routes[0].name },
       status: 'InProgress',
-      scheduledStart: toUtcIsoString(now - 20 * 60 * 1000),
-      startedAt: toUtcIsoString(now - 15 * 60 * 1000),
-      lastPositionAt: toUtcIsoString(now - 45 * 1000),
+      scheduledStart: toUtcIsoString(now - 25 * 60 * 1000),
+      startedAt: toUtcIsoString(now - 20 * 60 * 1000),
+      lastPositionAt: toUtcIsoString(now - 22 * 1000),
       notes: 'Cruce de importación caja seca 53 pies',
     },
     {
@@ -170,9 +177,20 @@ function buildInitialMockDb(): MockDbState {
       unit: { id: units[1].id, economicNumber: units[1].economicNumber },
       operator: { id: operators[1].id, fullName: operators[1].fullName },
       route: { id: routes[1].id, name: routes[1].name },
+      status: 'InProgress',
+      scheduledStart: toUtcIsoString(now - 35 * 60 * 1000),
+      startedAt: toUtcIsoString(now - 30 * 60 * 1000),
+      lastPositionAt: toUtcIsoString(now - 38 * 1000),
+      notes: 'Salida rumbo a Monterrey por MX-85',
+    },
+    {
+      id: '50000000-0000-0000-0000-000000000003',
+      unit: { id: units[2].id, economicNumber: units[2].economicNumber },
+      operator: { id: operators[2].id, fullName: operators[2].fullName },
+      route: { id: routes[0].id, name: routes[0].name },
       status: 'Scheduled',
       scheduledStart: toUtcIsoString(now + 60 * 60 * 1000),
-      notes: 'Salida programada rumbo a Monterrey',
+      notes: 'Turno vespertino programado en Puente III',
     },
   ];
 
@@ -211,7 +229,84 @@ function buildInitialMockDb(): MockDbState {
     },
   ];
 
-  return { units, operators, routes, geofences, trips };
+  const alerts: AlertDto[] = [
+    {
+      id: '70000000-0000-0000-0000-000000000001',
+      type: 'Deviation',
+      severity: 'High',
+      status: 'New',
+      message:
+        'Unidad T-102 fuera del corredor autorizado (~350 m, 2 posiciones consecutivas confirmadas).',
+      unit: { id: units[1].id, economicNumber: units[1].economicNumber },
+      trip: { id: trips[1].id, routeName: routes[1].name },
+      operatorName: operators[1].fullName,
+      location: { type: 'Point', coordinates: [-99.5195, 27.4685] },
+      isHistorical: false,
+      createdAt: toUtcIsoString(now - 45 * 1000),
+    },
+    {
+      id: '70000000-0000-0000-0000-000000000002',
+      type: 'RestrictedZone',
+      severity: 'Medium',
+      status: 'Resolved',
+      message: 'Aproximación perimetral a Zona Restringida Centro Histórico.',
+      unit: { id: units[0].id, economicNumber: units[0].economicNumber },
+      trip: { id: trips[0].id, routeName: routes[0].name },
+      operatorName: operators[0].fullName,
+      location: { type: 'Point', coordinates: [-99.515, 27.501] },
+      geofenceId: geofences[1].id,
+      isHistorical: false,
+      createdAt: toUtcIsoString(now - 3600 * 1000),
+      attendedBy: 'Mónica Treviño',
+      attendedAt: toUtcIsoString(now - 3300 * 1000),
+      resolution: 'Verificado con operador; maniobra autorizada en vialidad lateral.',
+    },
+  ];
+
+  const liveFleet: LiveUnitDto[] = [
+    {
+      unitId: units[1].id,
+      economicNumber: units[1].economicNumber,
+      operatorName: operators[1].fullName,
+      tripId: trips[1].id,
+      routeName: routes[1].name,
+      liveStatus: 'Deviated',
+      location: { type: 'Point', coordinates: [-99.5195, 27.4685] },
+      speedKmh: 18,
+      heading: 125,
+      accuracyMeters: 9,
+      capturedAt: toUtcIsoString(now - 38 * 1000),
+      openAlerts: 1,
+    },
+    {
+      unitId: units[0].id,
+      economicNumber: units[0].economicNumber,
+      operatorName: operators[0].fullName,
+      tripId: trips[0].id,
+      routeName: routes[0].name,
+      liveStatus: 'OnRoute',
+      location: { type: 'Point', coordinates: [-99.559, 27.555] },
+      speedKmh: 74,
+      heading: 195,
+      accuracyMeters: 8.5,
+      capturedAt: toUtcIsoString(now - 22 * 1000),
+      openAlerts: 0,
+    },
+    {
+      unitId: units[2].id,
+      economicNumber: units[2].economicNumber,
+      operatorName: operators[2].fullName,
+      liveStatus: 'Idle',
+      location: { type: 'Point', coordinates: [-99.5371, 27.5973] },
+      speedKmh: 0,
+      heading: 0,
+      accuracyMeters: 6,
+      capturedAt: toUtcIsoString(now - 110 * 1000),
+      openAlerts: 0,
+    },
+  ];
+
+  return { units, operators, routes, geofences, trips, liveFleet, alerts };
 }
 
 function loadDb(): MockDbState {
@@ -790,5 +885,137 @@ export const mockCatalogAndTripStore = {
     trip.endedAt = toUtcIsoString();
     saveDb(db);
     return { ...trip };
+  },
+
+  // ==================== LIVE FLEET & DASHBOARD ====================
+  async getLiveFleet(): Promise<LiveUnitDto[]> {
+    await delay(90);
+    const db = loadDb();
+    return (db.liveFleet ?? []).map((u) => {
+      const openAlerts = (db.alerts ?? []).filter(
+        (a) => a.unit.id === u.unitId && (a.status === 'New' || a.status === 'InReview'),
+      ).length;
+      return { ...u, openAlerts };
+    });
+  },
+
+  async getDashboardSummary(): Promise<DashboardSummaryDto> {
+    await delay(80);
+    const db = loadDb();
+    const openAlerts = (db.alerts ?? []).filter(
+      (a) => a.status === 'New' || a.status === 'InReview',
+    ).length;
+    const fleet = db.liveFleet ?? [];
+    return {
+      activeTrips: db.trips.filter((t) => t.status === 'InProgress').length,
+      unitsOnRoute: fleet.filter((u) => u.liveStatus === 'OnRoute').length,
+      unitsDeviated: fleet.filter((u) => u.liveStatus === 'Deviated').length,
+      unitsNoSignal: fleet.filter((u) => u.liveStatus === 'NoSignal').length,
+      openAlerts,
+    };
+  },
+
+  // ==================== ALERTS (STATE PATTERN TRANSITIONS) ====================
+  async listAlerts(params: {
+    status?: string;
+    type?: AlertType;
+    unitId?: Uuid;
+    page?: number;
+    pageSize?: number;
+  }): Promise<PagedResult<AlertDto>> {
+    await delay(100);
+    const db = loadDb();
+    const statuses = params.status
+      ? (params.status
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean) as AlertStatus[])
+      : null;
+
+    const filtered = (db.alerts ?? []).filter((a) => {
+      if (statuses && statuses.length > 0 && !statuses.includes(a.status)) return false;
+      if (params.type && a.type !== params.type) return false;
+      if (params.unitId && a.unit.id !== params.unitId) return false;
+      return true;
+    });
+    const sorted = [...filtered].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+    return paginate(sorted, params.page ?? 1, params.pageSize ?? 30);
+  },
+
+  async reviewAlert(id: Uuid, attendedBy: string): Promise<AlertDto> {
+    await delay(110);
+    const db = loadDb();
+    const alert = (db.alerts ?? []).find((a) => a.id === id);
+    if (!alert) throw new ApiError('Alerta no encontrada.', 404);
+    if (alert.status !== 'New') {
+      throw new ApiError(
+        `Transición de estado inválida: no se puede pasar de '${alert.status}' a 'InReview'.`,
+        409,
+      );
+    }
+    alert.status = 'InReview';
+    alert.attendedBy = attendedBy;
+    alert.attendedAt = toUtcIsoString();
+    saveDb(db);
+    return { ...alert };
+  },
+
+  async resolveAlert(id: Uuid, resolution: string, attendedBy: string): Promise<AlertDto> {
+    await delay(130);
+    if (resolution.trim().length < 5) {
+      throw new ApiError('El motivo de resolución debe tener al menos 5 caracteres.', 400);
+    }
+    const db = loadDb();
+    const alert = (db.alerts ?? []).find((a) => a.id === id);
+    if (!alert) throw new ApiError('Alerta no encontrada.', 404);
+    if (alert.status === 'Resolved' || alert.status === 'Dismissed') {
+      throw new ApiError('Esta alerta ya fue cerrada previamente.', 409);
+    }
+    alert.status = 'Resolved';
+    alert.resolution = resolution.trim();
+    alert.attendedBy = attendedBy;
+    alert.attendedAt = toUtcIsoString();
+
+    // Update live unit status back to OnRoute if no other open deviation alerts exist
+    const unitLive = (db.liveFleet ?? []).find((u) => u.unitId === alert.unit.id);
+    const remainingOpen = (db.alerts ?? []).some(
+      (a) => a.unit.id === alert.unit.id && (a.status === 'New' || a.status === 'InReview'),
+    );
+    if (unitLive && !remainingOpen && unitLive.liveStatus === 'Deviated') {
+      unitLive.liveStatus = 'OnRoute';
+    }
+
+    saveDb(db);
+    return { ...alert };
+  },
+
+  async dismissAlert(id: Uuid, resolution: string, attendedBy: string): Promise<AlertDto> {
+    await delay(130);
+    if (resolution.trim().length < 5) {
+      throw new ApiError('El motivo de descarte debe tener al menos 5 caracteres.', 400);
+    }
+    const db = loadDb();
+    const alert = (db.alerts ?? []).find((a) => a.id === id);
+    if (!alert) throw new ApiError('Alerta no encontrada.', 404);
+    if (alert.status === 'Resolved' || alert.status === 'Dismissed') {
+      throw new ApiError('Esta alerta ya fue cerrada previamente.', 409);
+    }
+    alert.status = 'Dismissed';
+    alert.resolution = resolution.trim();
+    alert.attendedBy = attendedBy;
+    alert.attendedAt = toUtcIsoString();
+
+    const unitLive = (db.liveFleet ?? []).find((u) => u.unitId === alert.unit.id);
+    const remainingOpen = (db.alerts ?? []).some(
+      (a) => a.unit.id === alert.unit.id && (a.status === 'New' || a.status === 'InReview'),
+    );
+    if (unitLive && !remainingOpen && unitLive.liveStatus === 'Deviated') {
+      unitLive.liveStatus = 'OnRoute';
+    }
+
+    saveDb(db);
+    return { ...alert };
   },
 };

@@ -6,13 +6,13 @@ import { LoginPage } from './features/auth/pages/LoginPage';
 import { getDefaultRouteForRole } from './features/auth/utils/roleRoutes';
 import { OperatorsCatalogPage } from './features/catalogs/pages/OperatorsCatalogPage';
 import { UnitsCatalogPage } from './features/catalogs/pages/UnitsCatalogPage';
+import { LiveMonitorPage } from './features/fleet/pages/LiveMonitorPage';
 import { GeofencesAndRoutesPage } from './features/geofences/pages/GeofencesAndRoutesPage';
 import { TripsPage } from './features/trips/pages/TripsPage';
 import { AppLayout } from './shared/components/AppLayout';
 import { ProtectedRoute } from './shared/components/ProtectedRoute';
 import {
   HistoryPlaceholderPage,
-  MonitorPlaceholderPage,
   SimulatorPlaceholderPage,
 } from './shared/pages/ModulePlaceholderPages';
 
@@ -50,7 +50,7 @@ export function App() {
                   path="/monitor"
                   element={
                     <ProtectedRoute allowedRoles={['Admin', 'Monitor']}>
-                      <MonitorPlaceholderPage />
+                      <LiveMonitorPage />
                     </ProtectedRoute>
                   }
                 />

@@ -1,45 +1,5 @@
 import { ModuleOverviewCard } from '../components/ModuleOverviewCard';
 
-export function MonitorPlaceholderPage() {
-  return (
-    <ModuleOverviewCard
-      title="Panel de Monitoreo en Vivo y Bandeja de Alertas"
-      subtitle="Supervisión en tiempo real de unidades activas en Nuevo Laredo mediante SignalR (/hubs/fleet) con respaldo por polling cada 10 s."
-      badgeIcon="📡"
-      badgeText="Módulo de Monitoreo C4"
-      featureBranch="feature/frontend-live-fleet-and-alerts"
-      showLiveLegend
-      highlights={[
-        'Conexión WebSockets con @microsoft/signalr a /hubs/fleet (accessTokenFactory) escuchando UnitUpdated, AlertRaised y AlertUpdated, con fallback de polling cada 10 s.',
-        'Visualización de unidades con estado calculado (OnRoute, Stopped, Deviated, NoSignal, Idle) acompañado siempre de ícono, etiqueta y antigüedad relativa ("hace 45 s") en America/Matamoros.',
-        'Bandeja de alertas en tiempo real con máquina de estados (New → InReview → Resolved / Dismissed); las notificaciones por correo electrónico las despacha directamente el Backend.',
-      ]}
-      endpoints={[
-        {
-          method: 'GET',
-          path: '/api/fleet/live',
-          description: 'Última posición, velocidad, rumbo y alertas abiertas de cada unidad activa.',
-        },
-        {
-          method: 'GET',
-          path: '/api/dashboard/summary',
-          description: 'Resumen de viajes activos, unidades en ruta, desviadas, sin señal y alertas abiertas.',
-        },
-        {
-          method: 'GET',
-          path: '/api/alerts?status=New,InReview',
-          description: 'Listado paginado de alertas operativas ordenadas por fecha más reciente.',
-        },
-        {
-          method: 'POST',
-          path: '/api/alerts/{id}/resolve',
-          description: 'Transición a estado Resolved registrando motivo de resolución.',
-        },
-      ]}
-    />
-  );
-}
-
 export function HistoryPlaceholderPage() {
   return (
     <ModuleOverviewCard

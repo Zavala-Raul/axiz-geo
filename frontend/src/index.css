@@ -1518,3 +1518,331 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+/* Panel C4 de Monitoreo en Vivo y Bandeja de Alertas (/monitor) */
+.monitor-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.live-alert-toast {
+  background-color: var(--status-danger-bg);
+  border: 2px solid #dc2626;
+  color: var(--status-danger-text);
+  border-radius: 10px;
+  padding: 0.85rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: 0 10px 24px rgba(220, 38, 38, 0.16);
+}
+
+.live-alert-toast__body {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+}
+
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.kpi-card {
+  background-color: var(--axiz-surface);
+  border: 1px solid var(--axiz-gray-light);
+  border-top: 4px solid var(--axiz-navy);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kpi-card--ok {
+  border-top-color: #1b8a5a;
+}
+
+.kpi-card--danger {
+  border-top-color: #dc2626;
+}
+
+.kpi-card--warning {
+  border-top-color: #d97706;
+}
+
+.kpi-card--neutral {
+  border-top-color: #6b7280;
+}
+
+.kpi-card__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--axiz-text-muted);
+}
+
+.kpi-card__value {
+  font-size: 1.5rem;
+  color: var(--axiz-navy-dark);
+  line-height: 1.15;
+}
+
+.monitor-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.monitor-workspace-split {
+  display: grid;
+  grid-template-columns: 335px 1fr;
+  gap: 1.15rem;
+  align-items: start;
+}
+
+.monitor-units-panel {
+  background-color: var(--axiz-surface);
+  border: 1px solid var(--axiz-gray-light);
+  border-top: 4px solid var(--axiz-navy);
+  border-radius: 10px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.monitor-units-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.monitor-units-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--axiz-navy);
+}
+
+.monitor-units-header input,
+.monitor-units-header select {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border-radius: 7px;
+  border: 1px solid var(--axiz-gray);
+  font-size: 0.85rem;
+  background-color: #ffffff;
+}
+
+.monitor-units-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 640px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.monitor-unit-card {
+  text-align: left;
+  width: 100%;
+  background-color: #fafafa;
+  border: 1px solid var(--axiz-gray-light);
+  border-radius: 8px;
+  padding: 0.75rem 0.85rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.monitor-unit-card:hover {
+  border-color: var(--axiz-navy);
+}
+
+.monitor-unit-card--alert {
+  border: 2px solid #dc2626;
+  background-color: #fff8f8;
+}
+
+.monitor-unit-card--selected {
+  box-shadow: 0 0 0 2px var(--axiz-navy);
+  background-color: var(--axiz-navy-light);
+}
+
+.monitor-unit-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.monitor-unit-card__body {
+  font-size: 0.8rem;
+  color: var(--axiz-text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.text-danger-strong {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.monitor-unit-card__footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--axiz-text-muted);
+  border-top: 1px solid #e5e7eb;
+  padding-top: 0.45rem;
+}
+
+.monitor-main-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+/* Marcadores de camiones sobre MapLibre */
+.fleet-map-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 2.5px solid var(--axiz-navy);
+  font-size: 0.76rem;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.24);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fleet-map-marker--selected {
+  transform: scale(1.08);
+  z-index: 5;
+}
+
+.fleet-popup {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--axiz-text);
+}
+
+.fleet-popup__route {
+  margin-top: 2px;
+  color: var(--axiz-navy);
+  font-weight: 600;
+}
+
+/* Bandeja de Alertas */
+.alerts-tray-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--axiz-gray-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.alerts-tray-header h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+  color: var(--axiz-navy);
+}
+
+.alerts-tab-group {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.alert-item-card {
+  border: 1px solid var(--axiz-gray-light);
+  border-radius: 8px;
+  padding: 0.9rem 1.05rem;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.alert-item-card--new {
+  border-left: 4px solid #dc2626;
+  background-color: #fffafa;
+}
+
+.alert-item-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.alert-item-card__badges {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.alert-item-card__time {
+  font-size: 0.78rem;
+  color: var(--axiz-text-muted);
+}
+
+.alert-item-card__message {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--axiz-text);
+}
+
+.alert-item-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.15rem;
+  font-size: 0.8rem;
+  color: var(--axiz-text-muted);
+}
+
+.alert-resolution-note {
+  background-color: var(--axiz-bg);
+  border-left: 3px solid var(--axiz-navy);
+  padding: 0.45rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+}
+
+.alert-item-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+}
+
+@media (max-width: 1080px) {
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .monitor-workspace-split {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,6 +1,8 @@
 import {
   Map as MapLibreMap,
+  Marker,
   NavigationControl,
+  Popup,
   ScaleControl,
   setWorkerUrl,
   type GeoJSONSource,
@@ -9,8 +11,6 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
-
-setWorkerUrl(maplibreWorkerUrl);
 import {
   TerraDraw,
   TerraDrawCircleMode,
@@ -18,14 +18,19 @@ import {
   TerraDrawSelectMode,
 } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
+import { getLiveStatusMeta } from '../../../features/fleet/utils/liveStatusMeta';
 import type {
   GeofenceDto,
   GeoJsonLineString,
   GeoJsonPoint,
   GeoJsonPolygon,
+  LiveUnitDto,
   RouteDto,
+  Uuid,
 } from '../../types/api';
-import { NUEVO_LAREDO_CENTER } from '../../utils/date';
+import { formatRelativeTime, NUEVO_LAREDO_CENTER } from '../../utils/date';
+
+setWorkerUrl(maplibreWorkerUrl);
 import {
   buildCorridorBufferFeatureCollection,
   buildGeofencesFeatureCollection,
@@ -55,14 +60,18 @@ export interface DraftRoutePreview {
 export interface AxizMapProps {
   geofences?: GeofenceDto[];
   routes?: Pick<RouteDto, 'id' | 'name' | 'path' | 'corridorMeters'>[];
+  liveUnits?: LiveUnitDto[];
+  selectedUnitId?: Uuid | null;
   draftGeofence?: DraftGeofencePreview | null;
   draftRoute?: DraftRoutePreview | null;
   interactionMode?: MapInteractionMode;
   focusBounds?: [[number, number], [number, number]] | null;
+  focusCenter?: [number, number] | null;
   height?: string;
   onCircleDrawn?: (center: GeoJsonPoint, radiusMeters: number) => void;
   onPolygonDrawn?: (polygon: GeoJsonPolygon) => void;
   onWaypointAdded?: (point: GeoJsonPoint) => void;
+  onSelectUnit?: (unitId: Uuid) => void;
 }
 
 const SOURCE_GEOFENCES = 'axiz-geofences-src';
@@ -76,23 +85,40 @@ const SOURCE_WAYPOINTS = 'axiz-waypoints-src';
 export function AxizMap({
   geofences = [],
   routes = [],
+  liveUnits = [],
+  selectedUnitId = null,
   draftGeofence = null,
   draftRoute = null,
   interactionMode = 'view',
   focusBounds = null,
+  focusCenter = null,
   height = '440px',
   onCircleDrawn,
   onPolygonDrawn,
   onWaypointAdded,
+  onSelectUnit,
 }: AxizMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const drawRef = useRef<TerraDraw | null>(null);
+  const markersRef = useRef<Marker[]>([]);
   const [styleReady, setStyleReady] = useState<boolean>(false);
   const [cursorLngLat, setCursorLngLat] = useState<[number, number]>(NUEVO_LAREDO_CENTER);
 
-  const callbacksRef = useRef({ onCircleDrawn, onPolygonDrawn, onWaypointAdded, interactionMode });
-  callbacksRef.current = { onCircleDrawn, onPolygonDrawn, onWaypointAdded, interactionMode };
+  const callbacksRef = useRef({
+    onCircleDrawn,
+    onPolygonDrawn,
+    onWaypointAdded,
+    onSelectUnit,
+    interactionMode,
+  });
+  callbacksRef.current = {
+    onCircleDrawn,
+    onPolygonDrawn,
+    onWaypointAdded,
+    onSelectUnit,
+    interactionMode,
+  };
 
   // 1. Initialize MapLibre GL JS with OpenFreeMap vector tiles centered on Nuevo Laredo
   useEffect(() => {
@@ -436,6 +462,90 @@ export function AxizMap({
     if (!styleReady || !map || !focusBounds) return;
     map.fitBounds(focusBounds, { padding: 55, maxZoom: 15, duration: 750 });
   }, [focusBounds, styleReady]);
+
+  // 8. Fly to specific unit center when selected from live fleet panel
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map || !focusCenter) return;
+    map.flyTo({ center: focusCenter, zoom: 13.6, duration: 650 });
+  }, [focusCenter, styleReady]);
+
+  // 9. Render Live Fleet Markers with Accessible Icon + EconomicNumber + Popup
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map) return;
+
+    for (const m of markersRef.current) {
+      m.remove();
+    }
+    markersRef.current = [];
+
+    for (const unit of liveUnits) {
+      if (!unit.location?.coordinates || unit.location.coordinates.length < 2) continue;
+
+      const meta = getLiveStatusMeta(unit.liveStatus);
+      const isSelected = unit.unitId === selectedUnitId;
+
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = `fleet-map-marker ${isSelected ? 'fleet-map-marker--selected' : ''}`;
+      el.style.borderColor = meta.markerColor;
+      el.style.backgroundColor = isSelected ? meta.markerColor : '#ffffff';
+      el.style.color = isSelected ? '#ffffff' : '#1f2937';
+      el.title = `${unit.economicNumber} · ${meta.fullLabel}`;
+
+      const iconSpan = document.createElement('span');
+      iconSpan.textContent = meta.icon;
+      const textSpan = document.createElement('strong');
+      textSpan.textContent = unit.economicNumber;
+      el.append(iconSpan, textSpan);
+
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        callbacksRef.current.onSelectUnit?.(unit.unitId);
+      });
+
+      const popupContent = document.createElement('div');
+      popupContent.className = 'fleet-popup';
+
+      const titleEl = document.createElement('strong');
+      titleEl.textContent = `Unidad ${unit.economicNumber} · ${meta.shortLabel}`;
+      popupContent.appendChild(titleEl);
+
+      const metaEl = document.createElement('div');
+      metaEl.textContent = `${unit.operatorName ?? 'Sin operador'} · ${
+        unit.speedKmh !== undefined ? `${Math.round(unit.speedKmh)} km/h` : '0 km/h'
+      } · ${formatRelativeTime(unit.capturedAt)}`;
+      popupContent.appendChild(metaEl);
+
+      if (unit.routeName) {
+        const routeEl = document.createElement('div');
+        routeEl.className = 'fleet-popup__route';
+        routeEl.textContent = unit.routeName;
+        popupContent.appendChild(routeEl);
+      }
+
+      const popup = new Popup({ offset: 18, closeButton: false }).setDOMContent(popupContent);
+
+      const marker = new Marker({ element: el, anchor: 'center' })
+        .setLngLat(unit.location.coordinates)
+        .setPopup(popup)
+        .addTo(map);
+
+      if (isSelected) {
+        marker.togglePopup();
+      }
+
+      markersRef.current.push(marker);
+    }
+
+    return () => {
+      for (const m of markersRef.current) {
+        m.remove();
+      }
+      markersRef.current = [];
+    };
+  }, [liveUnits, selectedUnitId, styleReady]);
 
   const handleRecenterNuevoLaredo = () => {
     mapRef.current?.flyTo({ center: NUEVO_LAREDO_CENTER, zoom: 11.4, duration: 650 });
