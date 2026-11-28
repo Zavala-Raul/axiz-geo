@@ -1,4 +1,12 @@
-import { along, bearing, destination, length, lineString, point } from '@turf/turf';
+import {
+  along,
+  bearing,
+  destination,
+  length,
+  lineString,
+  point,
+  pointToLineDistance,
+} from '@turf/turf';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../../../shared/api/httpClient';
@@ -124,21 +132,26 @@ export function SimulatorPage() {
       ];
 
       if (Math.abs(lateralOffsetMeters) > 1) {
-        const perpendicularBearing = (headingDeg + 90) % 360;
-        const displaced = destination(
-          point(finalCoords),
-          lateralOffsetMeters / 1000,
-          perpendicularBearing,
-          { units: 'kilometers' },
-        );
+        const distKm = Math.abs(lateralOffsetMeters) / 1000;
+        const candRight = destination(point(finalCoords), distKm, (headingDeg + 90) % 360, {
+          units: 'kilometers',
+        });
+        const candLeft = destination(point(finalCoords), distKm, (headingDeg + 270) % 360, {
+          units: 'kilometers',
+        });
+        const distRight = pointToLineDistance(candRight, line, { units: 'meters' });
+        const distLeft = pointToLineDistance(candLeft, line, { units: 'meters' });
+        const chosen = distRight >= distLeft ? candRight : candLeft;
         finalCoords = [
-          Number(displaced.geometry.coordinates[0].toFixed(6)),
-          Number(displaced.geometry.coordinates[1].toFixed(6)),
+          Number(chosen.geometry.coordinates[0].toFixed(6)),
+          Number(chosen.geometry.coordinates[1].toFixed(6)),
         ];
       }
 
-      const insideCorridor =
-        Math.abs(lateralOffsetMeters) <= tripDetail.routeDetail.corridorMeters;
+      const actualDistToLineMeters = pointToLineDistance(point(finalCoords), line, {
+        units: 'meters',
+      });
+      const insideCorridor = actualDistToLineMeters <= tripDetail.routeDetail.corridorMeters;
 
       return {
         insideCorridor,
@@ -256,7 +269,7 @@ export function SimulatorPage() {
     const p2 = Math.min(0.98, Number((routeProgress + 0.09).toFixed(2)));
     setRouteProgress(p2);
 
-    const offsetMeters = tripDetail.routeDetail.corridorMeters + 220;
+    const offsetMeters = tripDetail.routeDetail.corridorMeters + 350;
     const now = Date.now();
     const pos1 = computePositionOnRoute(p1, offsetMeters, 34, toUtcIsoString(now - 5000));
     const pos2 = computePositionOnRoute(p2, offsetMeters + 45, 28, toUtcIsoString(now));
