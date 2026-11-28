@@ -1,0 +1,494 @@
+import {
+  Map as MapLibreMap,
+  NavigationControl,
+  ScaleControl,
+  type GeoJSONSource,
+  type MapMouseEvent,
+} from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { useEffect, useRef, useState } from 'react';
+import {
+  TerraDraw,
+  TerraDrawCircleMode,
+  TerraDrawPolygonMode,
+  TerraDrawSelectMode,
+} from 'terra-draw';
+import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
+import type {
+  GeofenceDto,
+  GeoJsonLineString,
+  GeoJsonPoint,
+  GeoJsonPolygon,
+  RouteDto,
+} from '../../types/api';
+import { NUEVO_LAREDO_CENTER } from '../../utils/date';
+import {
+  buildCorridorBufferFeatureCollection,
+  buildGeofencesFeatureCollection,
+  buildRoutesLineFeatureCollection,
+  buildWaypointsFeatureCollection,
+  extractCircleFromPolygon,
+  normalizeGeoJsonPolygon,
+  OPENFREEMAP_LIBERTY_STYLE,
+} from '../../utils/geoJsonBuilders';
+
+export type MapInteractionMode = 'view' | 'draw-circle' | 'draw-polygon' | 'pick-waypoints';
+
+export interface DraftGeofencePreview {
+  type: 'Circle' | 'Polygon';
+  kind: 'Allowed' | 'Restricted';
+  geometry: GeoJsonPoint | GeoJsonPolygon;
+  radiusMeters?: number;
+  color?: string;
+}
+
+export interface DraftRoutePreview {
+  waypoints: GeoJsonPoint[];
+  path?: GeoJsonLineString | null;
+  corridorMeters: number;
+}
+
+export interface AxizMapProps {
+  geofences?: GeofenceDto[];
+  routes?: Pick<RouteDto, 'id' | 'name' | 'path' | 'corridorMeters'>[];
+  draftGeofence?: DraftGeofencePreview | null;
+  draftRoute?: DraftRoutePreview | null;
+  interactionMode?: MapInteractionMode;
+  focusBounds?: [[number, number], [number, number]] | null;
+  height?: string;
+  onCircleDrawn?: (center: GeoJsonPoint, radiusMeters: number) => void;
+  onPolygonDrawn?: (polygon: GeoJsonPolygon) => void;
+  onWaypointAdded?: (point: GeoJsonPoint) => void;
+}
+
+const SOURCE_GEOFENCES = 'axiz-geofences-src';
+const SOURCE_CORRIDORS = 'axiz-corridors-src';
+const SOURCE_ROUTES = 'axiz-routes-src';
+const SOURCE_DRAFT_GEOFENCE = 'axiz-draft-geofence-src';
+const SOURCE_DRAFT_CORRIDOR = 'axiz-draft-corridor-src';
+const SOURCE_DRAFT_ROUTE = 'axiz-draft-route-src';
+const SOURCE_WAYPOINTS = 'axiz-waypoints-src';
+
+export function AxizMap({
+  geofences = [],
+  routes = [],
+  draftGeofence = null,
+  draftRoute = null,
+  interactionMode = 'view',
+  focusBounds = null,
+  height = '440px',
+  onCircleDrawn,
+  onPolygonDrawn,
+  onWaypointAdded,
+}: AxizMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const drawRef = useRef<TerraDraw | null>(null);
+  const [styleReady, setStyleReady] = useState<boolean>(false);
+  const [cursorLngLat, setCursorLngLat] = useState<[number, number]>(NUEVO_LAREDO_CENTER);
+
+  const callbacksRef = useRef({ onCircleDrawn, onPolygonDrawn, onWaypointAdded, interactionMode });
+  callbacksRef.current = { onCircleDrawn, onPolygonDrawn, onWaypointAdded, interactionMode };
+
+  // 1. Initialize MapLibre GL JS with OpenFreeMap vector tiles centered on Nuevo Laredo
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const map = new MapLibreMap({
+      container: containerRef.current,
+      style: OPENFREEMAP_LIBERTY_STYLE,
+      center: NUEVO_LAREDO_CENTER,
+      zoom: 11.4,
+      attributionControl: {},
+    });
+
+    map.addControl(new NavigationControl({ showCompass: true }), 'top-right');
+    map.addControl(new ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
+
+    map.on('mousemove', (e: MapMouseEvent) => {
+      setCursorLngLat([Number(e.lngLat.lng.toFixed(5)), Number(e.lngLat.lat.toFixed(5))]);
+    });
+
+    map.on('click', (e: MapMouseEvent) => {
+      if (callbacksRef.current.interactionMode === 'pick-waypoints') {
+        callbacksRef.current.onWaypointAdded?.({
+          type: 'Point',
+          coordinates: [Number(e.lngLat.lng.toFixed(6)), Number(e.lngLat.lat.toFixed(6))],
+        });
+      }
+    });
+
+    map.on('load', () => {
+      // Saved Geofences layers
+      map.addSource(SOURCE_GEOFENCES, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-geofences-fill',
+        type: 'fill',
+        source: SOURCE_GEOFENCES,
+        paint: {
+          'fill-color': ['get', 'color'],
+          'fill-opacity': 0.2,
+        },
+      });
+      map.addLayer({
+        id: 'axiz-geofences-outline',
+        type: 'line',
+        source: SOURCE_GEOFENCES,
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 2.2,
+          'line-dasharray': [
+            'case',
+            ['==', ['get', 'kind'], 'Restricted'],
+            ['literal', [3, 2]],
+            ['literal', [1, 0]],
+          ],
+        },
+      });
+
+      // Saved Route Corridors & Centerlines
+      map.addSource(SOURCE_CORRIDORS, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-corridors-fill',
+        type: 'fill',
+        source: SOURCE_CORRIDORS,
+        paint: {
+          'fill-color': '#213D71',
+          'fill-opacity': 0.16,
+        },
+      });
+      map.addLayer({
+        id: 'axiz-corridors-outline',
+        type: 'line',
+        source: SOURCE_CORRIDORS,
+        paint: {
+          'line-color': '#213D71',
+          'line-width': 1.2,
+          'line-opacity': 0.5,
+        },
+      });
+
+      map.addSource(SOURCE_ROUTES, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-routes-line',
+        type: 'line',
+        source: SOURCE_ROUTES,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#213D71',
+          'line-width': 3.5,
+        },
+      });
+
+      // Draft Geofence preview
+      map.addSource(SOURCE_DRAFT_GEOFENCE, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-draft-geofence-fill',
+        type: 'fill',
+        source: SOURCE_DRAFT_GEOFENCE,
+        paint: {
+          'fill-color': ['get', 'color'],
+          'fill-opacity': 0.3,
+        },
+      });
+      map.addLayer({
+        id: 'axiz-draft-geofence-outline',
+        type: 'line',
+        source: SOURCE_DRAFT_GEOFENCE,
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 3,
+        },
+      });
+
+      // Draft Route Corridor + Line + Waypoints
+      map.addSource(SOURCE_DRAFT_CORRIDOR, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-draft-corridor-fill',
+        type: 'fill',
+        source: SOURCE_DRAFT_CORRIDOR,
+        paint: {
+          'fill-color': '#0ea5e9',
+          'fill-opacity': 0.24,
+        },
+      });
+
+      map.addSource(SOURCE_DRAFT_ROUTE, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-draft-route-line',
+        type: 'line',
+        source: SOURCE_DRAFT_ROUTE,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#0284c7',
+          'line-width': 4,
+        },
+      });
+
+      map.addSource(SOURCE_WAYPOINTS, {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'axiz-waypoints-circle',
+        type: 'circle',
+        source: SOURCE_WAYPOINTS,
+        paint: {
+          'circle-radius': 8,
+          'circle-color': '#213D71',
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#CBC4B1',
+        },
+      });
+
+      // Initialize Terra Draw for interactive Circle and Polygon creation
+      const draw = new TerraDraw({
+        adapter: new TerraDrawMapLibreGLAdapter({ map }),
+        modes: [
+          new TerraDrawCircleMode({
+            styles: {
+              fillColor: '#213D71',
+              fillOpacity: 0.25,
+              outlineColor: '#213D71',
+              outlineWidth: 2,
+            },
+          }),
+          new TerraDrawPolygonMode({
+            styles: {
+              fillColor: '#DC2626',
+              fillOpacity: 0.25,
+              outlineColor: '#DC2626',
+              outlineWidth: 2,
+              closingPointColor: '#213D71',
+              closingPointWidth: 6,
+            },
+          }),
+          new TerraDrawSelectMode({
+            flags: {
+              polygon: { feature: { draggable: true } },
+              circle: { feature: { draggable: true } },
+            },
+          }),
+        ],
+      });
+
+      draw.start();
+      draw.on('finish', (id, context) => {
+        const snapshot = draw.getSnapshotFeature(id);
+        if (!snapshot || snapshot.geometry.type !== 'Polygon') return;
+
+        const polyCoords = snapshot.geometry.coordinates as number[][][];
+        if (context.mode === 'circle') {
+          const { center, radiusMeters } = extractCircleFromPolygon(polyCoords);
+          draw.clear();
+          callbacksRef.current.onCircleDrawn?.(center, radiusMeters);
+        } else if (context.mode === 'polygon') {
+          const normalized = normalizeGeoJsonPolygon(polyCoords);
+          draw.clear();
+          callbacksRef.current.onPolygonDrawn?.(normalized);
+        }
+      });
+
+      drawRef.current = draw;
+      setStyleReady(true);
+    });
+
+    mapRef.current = map;
+
+    return () => {
+      try {
+        drawRef.current?.stop();
+      } catch {
+        // Ignore cleanup when map unmounts before load
+      }
+      drawRef.current = null;
+      mapRef.current = null;
+      setStyleReady(false);
+      map.remove();
+    };
+  }, []);
+
+  // 2. Sync Terra Draw active mode and cursor style
+  useEffect(() => {
+    const draw = drawRef.current;
+    const map = mapRef.current;
+    if (!styleReady || !draw || !map) return;
+
+    draw.clear();
+    if (interactionMode === 'draw-circle') {
+      draw.setMode('circle');
+      map.getCanvas().style.cursor = 'crosshair';
+    } else if (interactionMode === 'draw-polygon') {
+      draw.setMode('polygon');
+      map.getCanvas().style.cursor = 'crosshair';
+    } else if (interactionMode === 'pick-waypoints') {
+      draw.setMode('static');
+      map.getCanvas().style.cursor = 'copy';
+    } else {
+      draw.setMode('static');
+      map.getCanvas().style.cursor = '';
+    }
+  }, [interactionMode, styleReady]);
+
+  // 3. Sync saved Geofences layer
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map) return;
+    const source = map.getSource(SOURCE_GEOFENCES) as GeoJSONSource | undefined;
+    source?.setData(buildGeofencesFeatureCollection(geofences));
+  }, [geofences, styleReady]);
+
+  // 4. Sync saved Routes & Corridor Buffers
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map) return;
+    const corridorSrc = map.getSource(SOURCE_CORRIDORS) as GeoJSONSource | undefined;
+    const routeSrc = map.getSource(SOURCE_ROUTES) as GeoJSONSource | undefined;
+    corridorSrc?.setData(buildCorridorBufferFeatureCollection(routes));
+    routeSrc?.setData(buildRoutesLineFeatureCollection(routes));
+  }, [routes, styleReady]);
+
+  // 5. Sync Draft Geofence Preview (updates dynamically when user moves radius slider!)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map) return;
+    const draftSrc = map.getSource(SOURCE_DRAFT_GEOFENCE) as GeoJSONSource | undefined;
+    if (!draftGeofence) {
+      draftSrc?.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+    const tempDto: GeofenceDto = {
+      id: 'draft',
+      name: 'Vista previa',
+      type: draftGeofence.type,
+      kind: draftGeofence.kind,
+      geometry: draftGeofence.geometry,
+      radiusMeters: draftGeofence.radiusMeters,
+      color: draftGeofence.color,
+      isActive: true,
+      createdAt: '',
+    };
+    draftSrc?.setData(buildGeofencesFeatureCollection([tempDto]));
+  }, [draftGeofence, styleReady]);
+
+  // 6. Sync Draft Route Waypoints + HGV Preview Path + Corridor Buffer
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map) return;
+
+    const wpSrc = map.getSource(SOURCE_WAYPOINTS) as GeoJSONSource | undefined;
+    const draftCorridorSrc = map.getSource(SOURCE_DRAFT_CORRIDOR) as
+      | GeoJSONSource
+      | undefined;
+    const draftRouteSrc = map.getSource(SOURCE_DRAFT_ROUTE) as GeoJSONSource | undefined;
+
+    if (!draftRoute) {
+      wpSrc?.setData({ type: 'FeatureCollection', features: [] });
+      draftCorridorSrc?.setData({ type: 'FeatureCollection', features: [] });
+      draftRouteSrc?.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+
+    wpSrc?.setData(buildWaypointsFeatureCollection(draftRoute.waypoints));
+
+    if (draftRoute.path && draftRoute.path.coordinates.length >= 2) {
+      const previewRouteItem = [
+        {
+          id: 'draft-route',
+          name: 'Vista previa HGV',
+          path: draftRoute.path,
+          corridorMeters: draftRoute.corridorMeters,
+        },
+      ];
+      draftCorridorSrc?.setData(buildCorridorBufferFeatureCollection(previewRouteItem));
+      draftRouteSrc?.setData(buildRoutesLineFeatureCollection(previewRouteItem));
+    } else {
+      draftCorridorSrc?.setData({ type: 'FeatureCollection', features: [] });
+      draftRouteSrc?.setData({ type: 'FeatureCollection', features: [] });
+    }
+  }, [draftRoute, styleReady]);
+
+  // 7. Fly/fit bounds when user clicks "Enfocar" on a route or geofence
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!styleReady || !map || !focusBounds) return;
+    map.fitBounds(focusBounds, { padding: 55, maxZoom: 15, duration: 750 });
+  }, [focusBounds, styleReady]);
+
+  const handleRecenterNuevoLaredo = () => {
+    mapRef.current?.flyTo({ center: NUEVO_LAREDO_CENTER, zoom: 11.4, duration: 650 });
+  };
+
+  return (
+    <div className="axiz-map-card">
+      <div className="axiz-map-topbar">
+        <div className="axiz-map-topbar__left">
+          <span className="map-engine-pill">OpenFreeMap · SRID 4326</span>
+          {interactionMode === 'draw-circle' && (
+            <span className="map-mode-hint">
+              ⭕ Haz clic en el centro y arrastra para trazar el radio de la geocerca
+            </span>
+          )}
+          {interactionMode === 'draw-polygon' && (
+            <span className="map-mode-hint">
+              ⬠ Haz clic en cada vértice y cierra en el punto inicial para completar el polígono
+            </span>
+          )}
+          {interactionMode === 'pick-waypoints' && (
+            <span className="map-mode-hint">
+              📍 Haz clic en el mapa para agregar Origen, puntos intermedios y Destino
+            </span>
+          )}
+        </div>
+
+        <div className="axiz-map-topbar__right">
+          <code className="map-coord-readout" title="Orden GeoJSON [longitud, latitud]">
+            [Lng: {cursorLngLat[0]}, Lat: {cursorLngLat[1]}]
+          </code>
+          <button
+            type="button"
+            className="btn btn--sm btn--secondary"
+            onClick={handleRecenterNuevoLaredo}
+          >
+            Centrar Nuevo Laredo
+          </button>
+        </div>
+      </div>
+
+      <div ref={containerRef} className="axiz-map-canvas" style={{ height }} />
+
+      <div className="axiz-map-legend">
+        <span>
+          <i className="legend-swatch legend-swatch--corridor" /> Corredor Autorizado
+        </span>
+        <span>
+          <i className="legend-swatch legend-swatch--allowed" /> Zona Permitida (Allowed)
+        </span>
+        <span>
+          <i className="legend-swatch legend-swatch--restricted" /> Zona Restringida (Restricted)
+        </span>
+        <span>
+          <i className="legend-swatch legend-swatch--draft" /> Trazo en Edición
+        </span>
+      </div>
+    </div>
+  );
+}
