@@ -107,6 +107,27 @@ export interface RouteDto {
   createdBy: string;
 }
 
+export interface PreviewRouteRequest {
+  waypoints: GeoJsonPoint[];
+  unitId?: Uuid;
+}
+
+export interface PreviewRouteResponse {
+  path: GeoJsonLineString;
+  distanceMeters: number;
+  durationSeconds: number;
+}
+
+export interface UpsertRouteRequest {
+  name: string;
+  waypoints: GeoJsonPoint[];
+  path: GeoJsonLineString;
+  corridorMeters: number;
+  distanceMeters?: number;
+  durationSeconds?: number;
+  isActive?: boolean;
+}
+
 export interface GeofenceDto {
   id: Uuid;
   name: string;
@@ -132,6 +153,10 @@ export interface TripDto {
   endedAt?: IsoDate;
   lastPositionAt?: IsoDate;
   notes?: string;
+}
+
+export interface TripDetailDto extends TripDto {
+  routeDetail: RouteDto;
 }
 
 export interface CreateTripRequest {

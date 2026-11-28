@@ -199,3 +199,21 @@ Se implementó `IExceptionHandler` para traducir de forma uniforme las excepcion
 ### 11.2 Notificaciones de Alertas por Correo Electrónico SMTP (`EmailAlertNotificationChannel`)
 - Implementa la interfaz `IAlertNotificationChannel` conectándose de forma limpia al despachador **Observer** (`SignalRFleetNotifier`) sin modificar el motor de reglas (**Principio Abierto/Cerrado — OCP**).
 - Construye plantillas HTML corporativas de **Axiz Geo** con severidad, unidad, operador, hora convertida a `America/Matamoros` y enlace directo al punto exacto en **OpenStreetMap**, operando de manera tolerante a fallos cuando `Notifications:Email:Enabled` está desactivado.
+
+
+---
+
+## Fase 12 — Catálogos Operativos y Gestión de Viajes en Frontend (`feature/frontend-catalogs-and-trips`)
+
+### 12.1 Gestión de Estado Asíncrono con TanStack Query y Formularios Tipados con React Hook Form + Zod
+- **Caché e invalidación declarativa (`@tanstack/react-query`)**: Se configuró `QueryClientProvider` en `App.tsx` y se crearon los Custom Hooks `useCatalogs.ts` y `useTrips.ts` para administrar consultas paginadas, filtros reactivos e invalidación automática de caché tras cada mutación (`POST`, `PUT`, `DELETE`).
+- **Validaciones simétricas con el Backend (`zod` + `react-hook-form`)**: En `catalogSchemas.ts` y `tripSchemas.ts` se replicaron exactamente las restricciones de FluentValidation del servidor (rangos de año `1990–2035`, dimensiones HGV `2.0–6.0 m` y `1.0–80.0 t`, política de contraseña de Identity para nuevos operadores y límites de caracteres), previniendo viajes innecesarios de red y mostrando errores `409 Conflict` provenientes de `ProblemDetails`.
+- **Almacén simulado consistente (`mockStore.ts`)**: Respaldado en `localStorage` con los mismos datos semilla de Nuevo Laredo que `DbSeeder.cs` (`T-101`, `T-102`, `T-103`, operadores y rutas reales), permitiendo probar altas, bajas lógicas y transiciones de viajes tanto con `VITE_USE_MOCKS=true` como contra la API `.NET 10`.
+
+### 12.2 Catálogos de Unidades y Operadores (`/catalogos/unidades`, `/catalogos/operadores`)
+- **`UnitsCatalogPage` y `UnitFormModal`**: Tabla paginada con buscador en vivo, filtro de inactivas, visualización de dimensiones `driving-hgv` y controles de alta, edición y baja lógica habilitados exclusivamente para `Admin` (mostrando insignia de solo lectura a `Monitor`).
+- **`OperatorsCatalogPage` y `OperatorFormModals`**: Alta de operadores aprovisionando simultáneamente su cuenta con rol `Operator`, edición de datos de contacto/licencia federal y protección contra baja lógica cuando existe un viaje `InProgress`.
+
+### 12.3 Despacho y Ciclo de Vida de Viajes por Rol (`/viajes`)
+- **Vista de Despacho (`Admin` / `Monitor`)**: Filtro rápido por `TripStatus` (`Scheduled`, `InProgress`, `Completed`, `Cancelled`), modal `CreateTripModal` que convierte la fecha local programada a ISO 8601 UTC (`toUtcIsoString()`), modal de auditoría `TripDetailModal` con métricas del corredor GeoJSON y acciones de inicio, cierre y cancelación.
+- **Vista dedicada de Operador (`Operator`)**: Consume `GET /api/trips/mine` presentando tarjetas operativas de sus viajes asignados con botones directos para **Iniciar Viaje** (`/start`), **Finalizar Viaje** (`/finish`), **Ver Corredor** y acceso directo al **Simulador GPS** (`/simulador`).
