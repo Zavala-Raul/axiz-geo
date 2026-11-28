@@ -3,8 +3,12 @@ import type {
   CreateOperatorRequest,
   CreateTripRequest,
   CreateUnitRequest,
+  GeofenceDto,
+  GeofenceKind,
   OperatorDto,
   PagedResult,
+  PreviewRouteRequest,
+  PreviewRouteResponse,
   RouteDto,
   TripDetailDto,
   TripDto,
@@ -12,16 +16,20 @@ import type {
   UnitDto,
   UpdateOperatorRequest,
   UpdateUnitRequest,
+  UpsertGeofenceRequest,
+  UpsertRouteRequest,
   Uuid,
 } from '../types/api';
 import { toUtcIsoString } from '../utils/date';
+import { computeLineDistanceMeters } from '../utils/geoJsonBuilders';
 
-const MOCK_DB_STORAGE_KEY = 'axiz_geo_mock_db_v1';
+const MOCK_DB_STORAGE_KEY = 'axiz_geo_mock_db_v2';
 
 interface MockDbState {
   units: UnitDto[];
   operators: OperatorDto[];
   routes: RouteDto[];
+  geofences: GeofenceDto[];
   trips: TripDto[];
 }
 
@@ -168,7 +176,42 @@ function buildInitialMockDb(): MockDbState {
     },
   ];
 
-  return { units, operators, routes, trips };
+  const geofences: GeofenceDto[] = [
+    {
+      id: '60000000-0000-0000-0000-000000000001',
+      name: 'Recinto Aduanal Puente III',
+      type: 'Circle',
+      kind: 'Allowed',
+      geometry: { type: 'Point', coordinates: [-99.5371, 27.5973] },
+      radiusMeters: 500,
+      color: '#1B8A5A',
+      isActive: true,
+      createdAt: toUtcIsoString(now - 90000000),
+    },
+    {
+      id: '60000000-0000-0000-0000-000000000002',
+      name: 'Zona Restringida Centro Histórico',
+      type: 'Polygon',
+      kind: 'Restricted',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [-99.515, 27.501],
+            [-99.501, 27.501],
+            [-99.501, 27.489],
+            [-99.515, 27.489],
+            [-99.515, 27.501],
+          ],
+        ],
+      },
+      color: '#DC2626',
+      isActive: true,
+      createdAt: toUtcIsoString(now - 85000000),
+    },
+  ];
+
+  return { units, operators, routes, geofences, trips };
 }
 
 function loadDb(): MockDbState {
@@ -442,7 +485,69 @@ export const mockCatalogAndTripStore = {
     saveDb(db);
   },
 
-  // ==================== ROUTES (FOR TRIP SELECTOR) ====================
+  // ==================== GEOFENCES ====================
+  async listGeofences(params?: {
+    kind?: GeofenceKind;
+    includeInactive?: boolean;
+  }): Promise<GeofenceDto[]> {
+    await delay(100);
+    const db = loadDb();
+    return (db.geofences ?? []).filter((g) => {
+      if (!params?.includeInactive && !g.isActive) return false;
+      if (params?.kind && g.kind !== params.kind) return false;
+      return true;
+    });
+  },
+
+  async createGeofence(req: UpsertGeofenceRequest): Promise<GeofenceDto> {
+    await delay();
+    const db = loadDb();
+    const created: GeofenceDto = {
+      id: crypto.randomUUID(),
+      name: req.name.trim(),
+      type: req.type,
+      kind: req.kind,
+      geometry: req.geometry,
+      radiusMeters: req.type === 'Circle' ? req.radiusMeters : undefined,
+      color: req.color || (req.kind === 'Restricted' ? '#DC2626' : '#1B8A5A'),
+      isActive: req.isActive ?? true,
+      createdAt: toUtcIsoString(),
+    };
+    db.geofences.unshift(created);
+    saveDb(db);
+    return created;
+  },
+
+  async updateGeofence(id: Uuid, req: UpsertGeofenceRequest): Promise<GeofenceDto> {
+    await delay();
+    const db = loadDb();
+    const idx = db.geofences.findIndex((g) => g.id === id);
+    if (idx === -1) throw new ApiError('La geocerca solicitada no existe.', 404);
+    const updated: GeofenceDto = {
+      ...db.geofences[idx],
+      name: req.name.trim(),
+      type: req.type,
+      kind: req.kind,
+      geometry: req.geometry,
+      radiusMeters: req.type === 'Circle' ? req.radiusMeters : undefined,
+      color: req.color || (req.kind === 'Restricted' ? '#DC2626' : '#1B8A5A'),
+      isActive: req.isActive ?? true,
+    };
+    db.geofences[idx] = updated;
+    saveDb(db);
+    return updated;
+  },
+
+  async deactivateGeofence(id: Uuid): Promise<void> {
+    await delay();
+    const db = loadDb();
+    const g = db.geofences.find((item) => item.id === id);
+    if (!g) throw new ApiError('La geocerca solicitada no existe.', 404);
+    g.isActive = false;
+    saveDb(db);
+  },
+
+  // ==================== ROUTES ====================
   async listRoutes(params?: {
     includeInactive?: boolean;
     page?: number;
@@ -452,6 +557,106 @@ export const mockCatalogAndTripStore = {
     const db = loadDb();
     const filtered = db.routes.filter((r) => (params?.includeInactive ? true : r.isActive));
     return paginate(filtered, params?.page ?? 1, params?.pageSize ?? 50);
+  },
+
+  async previewRoute(req: PreviewRouteRequest): Promise<PreviewRouteResponse> {
+    await delay(220);
+    if (!req.waypoints || req.waypoints.length < 2) {
+      throw new ApiError('Se requieren al menos 2 waypoints (Origen y Destino).', 400);
+    }
+
+    // Build an interpolated HGV corridor path connecting all waypoints smoothly
+    const coords: [number, number][] = [];
+    for (let i = 0; i < req.waypoints.length - 1; i++) {
+      const a = req.waypoints[i].coordinates;
+      const b = req.waypoints[i + 1].coordinates;
+      const midLng = Number(((a[0] + b[0]) / 2 - (b[1] - a[1]) * 0.08).toFixed(6));
+      const midLat = Number(((a[1] + b[1]) / 2 + (b[0] - a[0]) * 0.08).toFixed(6));
+      if (i === 0) coords.push(a);
+      coords.push([midLng, midLat]);
+      coords.push(b);
+    }
+
+    const path = { type: 'LineString' as const, coordinates: coords };
+    const distanceMeters = Math.max(250, computeLineDistanceMeters(path));
+    // Average urban/highway heavy-truck speed ~52 km/h (14.4 m/s)
+    const durationSeconds = Math.round(distanceMeters / 14.4);
+    return {
+      path,
+      distanceMeters,
+      durationSeconds,
+    };
+  },
+
+  async createRoute(req: UpsertRouteRequest): Promise<RouteDto> {
+    await delay();
+    const db = loadDb();
+    const distanceMeters = req.distanceMeters ?? computeLineDistanceMeters(req.path);
+    const durationSeconds = req.durationSeconds ?? Math.round(distanceMeters / 14.4);
+
+    const created: RouteDto = {
+      id: crypto.randomUUID(),
+      name: req.name.trim(),
+      waypoints: req.waypoints,
+      path: req.path,
+      corridorMeters: req.corridorMeters,
+      distanceMeters,
+      durationSeconds,
+      isActive: true,
+      createdAt: toUtcIsoString(),
+      createdBy: 'Coordinación C4 Axiz',
+    };
+    db.routes.unshift(created);
+    saveDb(db);
+    return created;
+  },
+
+  async updateRoute(id: Uuid, req: UpsertRouteRequest): Promise<RouteDto> {
+    await delay();
+    const db = loadDb();
+    const idx = db.routes.findIndex((r) => r.id === id);
+    if (idx === -1) throw new ApiError('La ruta solicitada no existe.', 404);
+
+    if (req.isActive === false) {
+      const inUse = db.trips.some((t) => t.route.id === id && t.status === 'InProgress');
+      if (inUse) {
+        throw new ApiError(
+          'No se puede desactivar una ruta utilizada por un viaje en curso.',
+          409,
+        );
+      }
+    }
+
+    const updated: RouteDto = {
+      ...db.routes[idx],
+      name: req.name.trim(),
+      waypoints: req.waypoints,
+      path: req.path,
+      corridorMeters: req.corridorMeters,
+      distanceMeters: req.distanceMeters ?? db.routes[idx].distanceMeters,
+      durationSeconds: req.durationSeconds ?? db.routes[idx].durationSeconds,
+      isActive: req.isActive ?? true,
+    };
+    db.routes[idx] = updated;
+    saveDb(db);
+    return updated;
+  },
+
+  async deactivateRoute(id: Uuid): Promise<void> {
+    await delay();
+    const db = loadDb();
+    const route = db.routes.find((r) => r.id === id);
+    if (!route) throw new ApiError('La ruta solicitada no existe.', 404);
+
+    const inUse = db.trips.some((t) => t.route.id === id && t.status === 'InProgress');
+    if (inUse) {
+      throw new ApiError(
+        'No se puede eliminar una ruta utilizada por un viaje en curso (InProgress).',
+        409,
+      );
+    }
+    route.isActive = false;
+    saveDb(db);
   },
 
   // ==================== TRIPS ====================

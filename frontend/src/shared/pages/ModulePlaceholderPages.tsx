@@ -40,40 +40,6 @@ export function MonitorPlaceholderPage() {
   );
 }
 
-export function GeofencesPlaceholderPage() {
-  return (
-    <ModuleOverviewCard
-      title="Mapa de Rutas (Corredores) y Geocercas Vectoriales"
-      subtitle="Cartografía vectorial con MapLibre GL JS sobre OpenFreeMap centrada en Nuevo Laredo [-99.5075, 27.4763] y dibujo interactivo con Terra Draw."
-      badgeIcon="🗺️"
-      badgeText="Cartografía y Geocercas"
-      featureBranch="feature/frontend-map-and-geofences"
-      highlights={[
-        'Mapa base libre de llaves propietarias (https://tiles.openfreemap.org/styles/liberty).',
-        'Dibujo de geocercas circulares y poligonales clasificadas como Permitidas (Allowed) o Restringidas (Restricted).',
-        'Trazado de corredores para tractocamión con waypoints y margen configurable (25 m a 2000 m).',
-      ]}
-      endpoints={[
-        {
-          method: 'POST',
-          path: '/api/routes/preview',
-          description: 'Cálculo de trazo driving-hgv con OpenRouteService considerando altura y peso del tractocamión.',
-        },
-        {
-          method: 'GET',
-          path: '/api/routes',
-          description: 'Consulta paginada de corredores autorizados.',
-        },
-        {
-          method: 'GET',
-          path: '/api/geofences',
-          description: 'Listado completo de zonas circulares y poligonales en formato GeoJSON.',
-        },
-      ]}
-    />
-  );
-}
-
 export function HistoryPlaceholderPage() {
   return (
     <ModuleOverviewCard
