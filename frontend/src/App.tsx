@@ -8,13 +8,11 @@ import { OperatorsCatalogPage } from './features/catalogs/pages/OperatorsCatalog
 import { UnitsCatalogPage } from './features/catalogs/pages/UnitsCatalogPage';
 import { LiveMonitorPage } from './features/fleet/pages/LiveMonitorPage';
 import { GeofencesAndRoutesPage } from './features/geofences/pages/GeofencesAndRoutesPage';
+import { HistoryPage } from './features/history/pages/HistoryPage';
+import { SimulatorPage } from './features/simulator/pages/SimulatorPage';
 import { TripsPage } from './features/trips/pages/TripsPage';
 import { AppLayout } from './shared/components/AppLayout';
 import { ProtectedRoute } from './shared/components/ProtectedRoute';
-import {
-  HistoryPlaceholderPage,
-  SimulatorPlaceholderPage,
-} from './shared/pages/ModulePlaceholderPages';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,7 +93,7 @@ export function App() {
                   path="/historial"
                   element={
                     <ProtectedRoute allowedRoles={['Admin', 'Monitor']}>
-                      <HistoryPlaceholderPage />
+                      <HistoryPage />
                     </ProtectedRoute>
                   }
                 />
@@ -104,7 +102,7 @@ export function App() {
                   path="/simulador"
                   element={
                     <ProtectedRoute allowedRoles={['Admin', 'Operator']}>
-                      <SimulatorPlaceholderPage />
+                      <SimulatorPage />
                     </ProtectedRoute>
                   }
                 />
