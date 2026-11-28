@@ -6,11 +6,11 @@ import { LoginPage } from './features/auth/pages/LoginPage';
 import { getDefaultRouteForRole } from './features/auth/utils/roleRoutes';
 import { OperatorsCatalogPage } from './features/catalogs/pages/OperatorsCatalogPage';
 import { UnitsCatalogPage } from './features/catalogs/pages/UnitsCatalogPage';
+import { GeofencesAndRoutesPage } from './features/geofences/pages/GeofencesAndRoutesPage';
 import { TripsPage } from './features/trips/pages/TripsPage';
 import { AppLayout } from './shared/components/AppLayout';
 import { ProtectedRoute } from './shared/components/ProtectedRoute';
 import {
-  GeofencesPlaceholderPage,
   HistoryPlaceholderPage,
   MonitorPlaceholderPage,
   SimulatorPlaceholderPage,
@@ -59,7 +59,7 @@ export function App() {
                   path="/geocercas"
                   element={
                     <ProtectedRoute allowedRoles={['Admin', 'Monitor', 'Operator']}>
-                      <GeofencesPlaceholderPage />
+                      <GeofencesAndRoutesPage />
                     </ProtectedRoute>
                   }
                 />

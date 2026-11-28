@@ -217,3 +217,17 @@ Se implementó `IExceptionHandler` para traducir de forma uniforme las excepcion
 ### 12.3 Despacho y Ciclo de Vida de Viajes por Rol (`/viajes`)
 - **Vista de Despacho (`Admin` / `Monitor`)**: Filtro rápido por `TripStatus` (`Scheduled`, `InProgress`, `Completed`, `Cancelled`), modal `CreateTripModal` que convierte la fecha local programada a ISO 8601 UTC (`toUtcIsoString()`), modal de auditoría `TripDetailModal` con métricas del corredor GeoJSON y acciones de inicio, cierre y cancelación.
 - **Vista dedicada de Operador (`Operator`)**: Consume `GET /api/trips/mine` presentando tarjetas operativas de sus viajes asignados con botones directos para **Iniciar Viaje** (`/start`), **Finalizar Viaje** (`/finish`), **Ver Corredor** y acceso directo al **Simulador GPS** (`/simulador`).
+
+
+---
+
+## Fase 13 — Cartografía Vectorial MapLibre + OpenFreeMap, Terra Draw y Corredores HGV (`feature/frontend-map-and-geofences`)
+
+### 13.1 Motor Cartográfico Reutilizable (`AxizMap.tsx` y `geoJsonBuilders.ts`)
+- **MapLibre GL JS + OpenFreeMap**: Se construyó el componente `AxizMap` utilizando el estilo vectorial abierto `https://tiles.openfreemap.org/styles/liberty` (sin API keys propietarias) centrado en Nuevo Laredo `[-99.5075, 27.4763]` (SRID 4326), con barra superior de lectura dinámica de coordenadas en orden GeoJSON `[longitud, latitud]`, escala métrica y controles de navegación.
+- **Geometrías métricas con `@turf/turf`**: `geoJsonBuilders.ts` proyecta geocercas circulares (`Point` + `radiusMeters`) a polígonos geodésicos de 64 segmentos y calcula en tiempo real la envolvente espacial (`buffer`) en metros alrededor del `LineString` de cada ruta autorizada.
+
+### 13.2 Dibujo Interactivo de Geocercas con Terra Draw y Creación de Corredores HGV (`/geocercas`)
+- **Integración con `terra-draw` y `terra-draw-maplibre-gl-adapter`**: Permite trazar directamente en el lienzo geocercas circulares (`TerraDrawCircleMode`, extrayendo centroide y radio en metros) y poligonales cerradas (`TerraDrawPolygonMode`), clasificándolas como `Allowed` o `Restricted` con vista previa reactiva al deslizador de radio.
+- **Trazado de Corredores para Tractocamión (`POST /api/routes/preview` + `POST /api/routes`)**: Captura waypoints (`Origen`, intermedios, `Destino`) dando clic sobre el mapa, permite seleccionar una unidad para enviar sus dimensiones (`heightMeters`, `weightTons`) al cálculo `driving-hgv`, ajusta dinámicamente el ancho del corredor (`corridorMeters`) y registra la ruta autorizada.
+- **Adaptación por Rol (`Operator`)**: Cuando un usuario con rol `Operator` ingresa a `/geocercas`, el módulo renderiza en modo de solo lectura el corredor autorizado de su viaje activo sin invocar endpoints exclusivos de `Admin`/`Monitor`.
