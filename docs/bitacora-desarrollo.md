@@ -231,3 +231,16 @@ Se implementó `IExceptionHandler` para traducir de forma uniforme las excepcion
 - **Integración con `terra-draw` y `terra-draw-maplibre-gl-adapter`**: Permite trazar directamente en el lienzo geocercas circulares (`TerraDrawCircleMode`, extrayendo centroide y radio en metros) y poligonales cerradas (`TerraDrawPolygonMode`), clasificándolas como `Allowed` o `Restricted` con vista previa reactiva al deslizador de radio.
 - **Trazado de Corredores para Tractocamión (`POST /api/routes/preview` + `POST /api/routes`)**: Captura waypoints (`Origen`, intermedios, `Destino`) dando clic sobre el mapa, permite seleccionar una unidad para enviar sus dimensiones (`heightMeters`, `weightTons`) al cálculo `driving-hgv`, ajusta dinámicamente el ancho del corredor (`corridorMeters`) y registra la ruta autorizada.
 - **Adaptación por Rol (`Operator`)**: Cuando un usuario con rol `Operator` ingresa a `/geocercas`, el módulo renderiza en modo de solo lectura el corredor autorizado de su viaje activo sin invocar endpoints exclusivos de `Admin`/`Monitor`.
+
+
+---
+
+## Fase 14 — Centro de Monitoreo en Vivo C4, SignalR (`/hubs/fleet`) y Bandeja de Alertas (`feature/frontend-live-fleet-and-alerts`)
+
+### 14.1 Estado Reactivo en Tiempo Real con Zustand y SignalR (`useLiveFleetStore.ts` + `useFleetRealtime.ts`)
+- **Store desacoplado (`zustand`)**: Centraliza la posición actual de las unidades (`liveUnits`), los indicadores ejecutivos (`summary`), las alertas abiertas/cerradas y las notificaciones emergentes (`toastAlert`), fusionando en `O(1)` los eventos incrementales del servidor sin recargar la página completa.
+- **Cliente WebSockets (`@microsoft/signalr`) con Plan B automático**: `useFleetRealtime` conecta a `${API_ORIGIN}/hubs/fleet` enviando el token mediante `accessTokenFactory`, suscribe `UnitUpdated`, `AlertRaised` y `AlertUpdated` con reconexión automática, y activa un respaldo de *polling* cada 10 segundos (`GET /api/fleet/live`, `GET /api/dashboard/summary` y `GET /api/alerts`) cuando el socket se desconecta o en modo `VITE_USE_MOCKS=true`.
+
+### 14.2 Panel C4 de Supervisión de Flota y Máquina de Estados de Alertas (`/monitor`)
+- **Marcadores accesibles sobre MapLibre (`AxizMap.tsx`)**: Renderiza cada tractocamión sobre sus corredores y geocercas en Nuevo Laredo combinando color semántico, ícono y número económico (`🟢 T-101`, `🚨 T-102`, `🅿️ T-103`), además de ventana emergente con velocidad, operador y antigüedad relativa (`"hace 38 s"`).
+- **Flujo de Atención de Alertas (`LiveMonitorPage.tsx` + `AlertResolutionModal.tsx`)**: Implementa en interfaz las transiciones del **Patrón State** (`New → InReview → Resolved | Dismissed`), exigiendo motivo obligatorio de al menos 5 caracteres al validar o descartar como falsa alarma y distinguiendo alertas históricas sincronizadas tras pérdida de señal (`isHistorical`).
