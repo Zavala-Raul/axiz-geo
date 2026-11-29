@@ -74,8 +74,7 @@ export function CreateTripModal({
           <div>
             <h2 id="create-trip-title">Programar Nuevo Viaje</h2>
             <p className="modal-subtitle">
-              Asigna tractocamión, operador y corredor autorizado. La hora programada se enviará en
-              formato ISO 8601 UTC.
+              Selecciona la unidad, el operador y la ruta autorizada para el viaje.
             </p>
           </div>
           <button
@@ -141,7 +140,7 @@ export function CreateTripModal({
           </div>
 
           <div className="form-field">
-            <label htmlFor="trip-scheduled">Fecha y Hora Programada (Horario Local) *</label>
+            <label htmlFor="trip-scheduled">Fecha y Hora Programada *</label>
             <input
               id="trip-scheduled"
               type="datetime-local"

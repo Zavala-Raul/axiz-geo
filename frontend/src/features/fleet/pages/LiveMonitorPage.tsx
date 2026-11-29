@@ -32,26 +32,26 @@ function getChannelPillMeta(status: RealtimeChannelStatus): {
   switch (status) {
     case 'signalr-live':
       return {
-        icon: '⚡',
-        label: 'SignalR WebSocket Activo (/hubs/fleet)',
+        icon: '🟢',
+        label: 'Actualización en vivo',
         className: 'status-badge--success',
       };
     case 'mock-polling':
       return {
         icon: '🧪',
-        label: 'Actualización Automática Mock (cada 10 s)',
+        label: 'Modo demostración',
         className: 'status-badge--navy',
       };
     case 'polling-fallback':
       return {
         icon: '🔄',
-        label: 'Respaldo Polling Activo (cada 10 s)',
+        label: 'Sincronización periódica',
         className: 'status-badge--warning',
       };
     case 'connecting':
       return {
         icon: '⏳',
-        label: 'Conectando canal tiempo real...',
+        label: 'Conectando...',
         className: 'status-badge--sand',
       };
   }
@@ -130,7 +130,7 @@ export function LiveMonitorPage() {
       handleAlertUpdated(updated);
       setBannerFeedback({
         kind: 'success',
-        text: `Alerta de la unidad ${alert.unit.economicNumber} marcada En Revisión (InReview).`,
+        text: `Alerta de la unidad ${alert.unit.economicNumber} marcada en revisión.`,
       });
     } catch (err: unknown) {
       setBannerFeedback({
@@ -266,11 +266,11 @@ export function LiveMonitorPage() {
               aria-label="Filtrar por estado en vivo"
             >
               <option value="ALL">Todos los estados ({liveUnits.length})</option>
-              <option value="Deviated">🚨 En Desvío (Deviated)</option>
-              <option value="OnRoute">🟢 En Ruta (OnRoute)</option>
-              <option value="Stopped">⏸️ Detenidas (Stopped)</option>
-              <option value="NoSignal">📵 Sin Señal (NoSignal)</option>
-              <option value="Idle">🅿️ En Patio / Sin Viaje (Idle)</option>
+              <option value="Deviated">🚨 Fuera de ruta</option>
+              <option value="OnRoute">🟢 En ruta</option>
+              <option value="Stopped">⏸️ Detenidas</option>
+              <option value="NoSignal">📵 Sin señal</option>
+              <option value="Idle">🅿️ En patio</option>
             </select>
           </div>
 
@@ -337,10 +337,9 @@ export function LiveMonitorPage() {
           <div className="table-card">
             <div className="alerts-tray-header">
               <div>
-                <h3>Bandeja de Atención de Alertas Operativas</h3>
+                <h3>Alertas Operativas</h3>
                 <p className="geo-table-hint">
-                  Flujo de estados: <code>New → InReview → Resolved | Dismissed</code> (notificaciones
-                  por correo despachadas automáticamente por Backend).
+                  Seguimiento y atención de incidencias reportadas por las unidades.
                 </p>
               </div>
 
@@ -389,7 +388,7 @@ export function LiveMonitorPage() {
                         <AlertStatusBadge status={alert.status} />
                         {alert.isHistorical && (
                           <span className="status-badge status-badge--neutral">
-                            🕒 Sincronizada tarde (Histórica)
+                            🕒 Reporte diferido
                           </span>
                         )}
                       </div>

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { API_ORIGIN, USE_MOCKS } from '../api/httpClient';
-import type { HealthResponse, Role } from '../types/api';
-import { formatMatamorosTime, MATAMOROS_TIMEZONE, NUEVO_LAREDO_CENTER } from '../utils/date';
+import type { Role } from '../types/api';
+import { formatMatamorosTime } from '../utils/date';
 
 interface NavItem {
   to: string;
@@ -16,7 +16,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     to: '/monitor',
-    label: 'Monitoreo y Alertas',
+    label: 'Monitoreo',
     icon: '📡',
     section: 'operacion',
     roles: ['Admin', 'Monitor'],
@@ -30,21 +30,21 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/viajes',
-    label: 'Viajes Activos',
+    label: 'Viajes',
     icon: '🧭',
     section: 'operacion',
     roles: ['Admin', 'Monitor', 'Operator'],
   },
   {
     to: '/historial',
-    label: 'Historial (12h / 24h)',
+    label: 'Historial',
     icon: '🕒',
     section: 'operacion',
     roles: ['Admin', 'Monitor'],
   },
   {
     to: '/catalogos/unidades',
-    label: 'Unidades (Tractos)',
+    label: 'Unidades',
     icon: '🚛',
     section: 'catalogos',
     roles: ['Admin', 'Monitor'],
@@ -58,7 +58,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     to: '/simulador',
-    label: 'Simulador GPS',
+    label: 'Simulador de Ruta',
     icon: '🎛️',
     section: 'herramientas',
     roles: ['Admin', 'Operator'],
@@ -70,7 +70,7 @@ function getRoleMeta(role: Role): { icon: string; label: string; className: stri
     case 'Admin':
       return { icon: '🛡️', label: 'Administrador', className: 'role-chip--admin' };
     case 'Monitor':
-      return { icon: '📡', label: 'Monitor C4', className: 'role-chip--monitor' };
+      return { icon: '📡', label: 'Monitoreo', className: 'role-chip--monitor' };
     case 'Operator':
       return { icon: '🚛', label: 'Operador', className: 'role-chip--operator' };
   }
@@ -82,8 +82,8 @@ export function AppLayout() {
 
   const [apiHealth, setApiHealth] = useState<{ ok: boolean; label: string }>(() =>
     USE_MOCKS
-      ? { ok: true, label: 'Mocks Activos (Contrato v1)' }
-      : { ok: false, label: 'Verificando API...' },
+      ? { ok: true, label: 'Modo demostración' }
+      : { ok: false, label: 'Conectando...' },
   );
   const [localClock, setLocalClock] = useState<string>(() =>
     formatMatamorosTime(new Date().toISOString()),
@@ -98,7 +98,7 @@ export function AppLayout() {
 
   useEffect(() => {
     if (USE_MOCKS) {
-      setApiHealth({ ok: true, label: 'Mocks Activos (Contrato v1)' });
+      setApiHealth({ ok: true, label: 'Modo demostración' });
       return;
     }
 
@@ -106,17 +106,16 @@ export function AppLayout() {
     fetch(`${API_ORIGIN}/health`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = (await res.json()) as HealthResponse;
         setApiHealth({
           ok: true,
-          label: `API .NET 10 (${data.status})`,
+          label: 'Servicio en línea',
         });
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         setApiHealth({
           ok: false,
-          label: 'API sin conexión (localhost:5080)',
+          label: 'Sin conexión',
         });
       });
 
@@ -147,21 +146,14 @@ export function AppLayout() {
           />
           <div>
             <div className="sidebar__title">AXIZ GEO</div>
-            <div className="sidebar__subtitle">Sistema Telemático · C4</div>
+            <div className="sidebar__subtitle">Monitoreo de Transporte</div>
           </div>
-        </div>
-
-        <div className="sidebar__coords" title="Centro geográfico SRID 4326 [lng, lat]">
-          <span aria-hidden="true">🌐</span>
-          <span>
-            GeoJSON <code>[{NUEVO_LAREDO_CENTER.join(', ')}]</code>
-          </span>
         </div>
 
         <nav className="sidebar__nav">
           {operationItems.length > 0 && (
             <div className="nav-group">
-              <div className="nav-group__title">Operación Geoespacial</div>
+              <div className="nav-group__title">Operación</div>
               {operationItems.map((item) => (
                 <NavLink
                   key={item.to}
@@ -181,7 +173,7 @@ export function AppLayout() {
 
           {catalogItems.length > 0 && (
             <div className="nav-group">
-              <div className="nav-group__title">Catálogos Operativos</div>
+              <div className="nav-group__title">Catálogos</div>
               {catalogItems.map((item) => (
                 <NavLink
                   key={item.to}
@@ -201,7 +193,7 @@ export function AppLayout() {
 
           {toolItems.length > 0 && (
             <div className="nav-group">
-              <div className="nav-group__title">Telemetría y Pruebas</div>
+              <div className="nav-group__title">Herramientas</div>
               {toolItems.map((item) => (
                 <NavLink
                   key={item.to}
@@ -244,19 +236,14 @@ export function AppLayout() {
           <div className="topbar__left">
             <span className="topbar__region-badge">
               <span aria-hidden="true">📍</span>
-              <span>Corredor Fronterizo Nuevo Laredo, Tam.</span>
+              <span>Nuevo Laredo, Tamaulipas</span>
             </span>
           </div>
 
           <div className="topbar__right">
-            <div
-              className="status-badge status-badge--neutral"
-              title={`Zona horaria operativa: ${MATAMOROS_TIMEZONE}`}
-            >
+            <div className="status-badge status-badge--neutral" title="Hora local Nuevo Laredo">
               <span aria-hidden="true">🕒</span>
-              <span>
-                {localClock} ({MATAMOROS_TIMEZONE})
-              </span>
+              <span>{localClock}</span>
             </div>
 
             <div

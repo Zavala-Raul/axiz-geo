@@ -6,22 +6,22 @@ const STATUS_META: Record<
 > = {
   Scheduled: {
     icon: '🗓️',
-    label: 'Programado (Scheduled)',
+    label: 'Programado',
     className: 'status-badge--sand',
   },
   InProgress: {
     icon: '🟢',
-    label: 'En Curso (InProgress)',
+    label: 'En curso',
     className: 'status-badge--success',
   },
   Completed: {
     icon: '🏁',
-    label: 'Completado (Completed)',
+    label: 'Completado',
     className: 'status-badge--navy',
   },
   Cancelled: {
     icon: '🚫',
-    label: 'Cancelado (Cancelled)',
+    label: 'Cancelado',
     className: 'status-badge--danger',
   },
 };

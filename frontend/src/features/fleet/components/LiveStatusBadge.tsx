@@ -18,17 +18,17 @@ export function LiveStatusBadge({
 }
 
 const ALERT_TYPE_META: Record<AlertType, { icon: string; label: string }> = {
-  Deviation: { icon: '🚨', label: 'Desvío de Corredor' },
-  RestrictedZone: { icon: '⛔', label: 'Zona Restringida' },
-  NoSignal: { icon: '📵', label: 'Pérdida de Señal' },
-  UnplannedStop: { icon: '⏸️', label: 'Parada No Programada' },
+  Deviation: { icon: '🚨', label: 'Desvío de ruta' },
+  RestrictedZone: { icon: '⛔', label: 'Zona restringida' },
+  NoSignal: { icon: '📵', label: 'Pérdida de señal' },
+  UnplannedStop: { icon: '⏸️', label: 'Parada no programada' },
 };
 
 const ALERT_STATUS_META: Record<AlertStatus, { icon: string; label: string; className: string }> = {
-  New: { icon: '🔴', label: 'Nueva (New)', className: 'status-badge--danger' },
-  InReview: { icon: '🟡', label: 'En Revisión (InReview)', className: 'status-badge--warning' },
-  Resolved: { icon: '🟢', label: 'Resuelta (Resolved)', className: 'status-badge--success' },
-  Dismissed: { icon: '⚪', label: 'Falsa Alarma (Dismissed)', className: 'status-badge--neutral' },
+  New: { icon: '🔴', label: 'Nueva', className: 'status-badge--danger' },
+  InReview: { icon: '🟡', label: 'En revisión', className: 'status-badge--warning' },
+  Resolved: { icon: '🟢', label: 'Resuelta', className: 'status-badge--success' },
+  Dismissed: { icon: '⚪', label: 'Falsa alarma', className: 'status-badge--neutral' },
 };
 
 const ALERT_SEVERITY_META: Record<AlertSeverity, { label: string; className: string }> = {

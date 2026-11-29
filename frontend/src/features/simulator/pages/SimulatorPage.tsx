@@ -196,7 +196,7 @@ export function SimulatorPage() {
         updateOfflineQueue(nextQueue);
         setFeedback({
           kind: 'success',
-          text: `📵 Modo Sin Señal: ${rawInputs.length} posición(es) guardadas en cola local con su capturedAt original (${nextQueue.length} pendientes).`,
+          text: `📵 Sin cobertura: ${rawInputs.length} reporte(s) guardados localmente (${nextQueue.length} pendientes por enviar).`,
         });
         return;
       }
@@ -222,8 +222,8 @@ export function SimulatorPage() {
           kind: response.alertsRaised > 0 ? 'error' : 'success',
           text:
             response.alertsRaised > 0
-              ? `🚨 Lote procesado: ${response.accepted} aceptadas y ${response.alertsRaised} ALERTA(S) disparadas en tiempo real.`
-              : `✅ Lote enviado (${scenarioLabel}): ${response.accepted} aceptadas, ${response.duplicates} duplicadas.`,
+              ? `🚨 Reporte procesado: ${response.accepted} ubicaciones registradas y ${response.alertsRaised} alerta(s) generadas.`
+              : `✅ Reporte enviado (${scenarioLabel}): ${response.accepted} ubicaciones registradas.`,
         });
       } catch (err: unknown) {
         setFeedback({
@@ -231,7 +231,7 @@ export function SimulatorPage() {
           text:
             err instanceof ApiError
               ? err.message
-              : 'Error al enviar el lote de telemetría al servidor.',
+              : 'Error al enviar el reporte de ubicación al servidor.',
         });
       } finally {
         setIsSending(false);
@@ -246,7 +246,7 @@ export function SimulatorPage() {
     setRouteProgress(nextProgress);
     const built = computePositionOnRoute(nextProgress, 0, 72, toUtcIsoString());
     if (built) {
-      await dispatchOrEnqueue([built], 'Recorrido Normal');
+      await dispatchOrEnqueue([built], 'Avance en ruta');
     }
   }, [computePositionOnRoute, dispatchOrEnqueue, routeProgress]);
 
@@ -277,7 +277,7 @@ export function SimulatorPage() {
     const batch = [pos1, pos2].filter(
       (x): x is { input: PositionInput; insideCorridor: boolean } => Boolean(x),
     );
-    await dispatchOrEnqueue(batch, 'Desvío Fuera de Corredor (2 tramas)');
+    await dispatchOrEnqueue(batch, 'Desvío de ruta');
   };
 
   // Scenario 3: Reconnect and flush offline queue
@@ -295,7 +295,7 @@ export function SimulatorPage() {
         {
           at: toUtcIsoString(),
           sentCount: toFlush.length,
-          scenarioLabel: 'Sincronización tras Pérdida de Señal',
+          scenarioLabel: 'Sincronización de pendientes',
           response,
         },
         ...prev.slice(0, 9),
@@ -305,7 +305,7 @@ export function SimulatorPage() {
 
       setFeedback({
         kind: 'success',
-        text: `📡 Señal recuperada: se sincronizaron ${response.accepted} posiciones encoladas (${response.duplicates} duplicadas, ${response.alertsRaised} alertas).`,
+        text: `📡 Conexión restablecida: se sincronizaron ${response.accepted} ubicaciones pendientes.`,
       });
     } catch (err: unknown) {
       setFeedback({
@@ -313,7 +313,7 @@ export function SimulatorPage() {
         text:
           err instanceof ApiError
             ? err.message
-            : 'No fue posible sincronizar la cola local de posiciones.',
+            : 'No fue posible sincronizar las ubicaciones pendientes.',
       });
     } finally {
       setIsSending(false);
@@ -331,19 +331,19 @@ export function SimulatorPage() {
         {
           at: toUtcIsoString(),
           sentCount: lastSentBatch.length,
-          scenarioLabel: 'Reintento Idempotente (Mismos UUID)',
+          scenarioLabel: 'Reenvío de reporte previo',
           response,
         },
         ...prev.slice(0, 9),
       ]);
       setFeedback({
         kind: 'success',
-        text: `🔁 Prueba de Idempotencia exitosa: ${response.accepted} nuevas insertadas, ${response.duplicates} duplicadas ignoradas sin error.`,
+        text: `🔁 Reporte reenviado: ${response.accepted} nuevos registros, ${response.duplicates} duplicados descartados automáticamente.`,
       });
     } catch (err: unknown) {
       setFeedback({
         kind: 'error',
-        text: err instanceof ApiError ? err.message : 'Error al reenviar el lote.',
+        text: err instanceof ApiError ? err.message : 'Error al reenviar el reporte.',
       });
     } finally {
       setIsSending(false);
@@ -358,7 +358,7 @@ export function SimulatorPage() {
       await tripDetailQuery.refetch();
       setFeedback({
         kind: 'success',
-        text: `Viaje de la unidad ${tripDetail.unit.economicNumber} iniciado (InProgress). Ya puedes emitir telemetría.`,
+        text: `Viaje de la unidad ${tripDetail.unit.economicNumber} iniciado.`,
       });
     } catch (err: unknown) {
       setFeedback({
@@ -398,12 +398,12 @@ export function SimulatorPage() {
           <div>
             <div className="status-badge status-badge--navy">
               <span aria-hidden="true">🎛️</span>
-              <span>Consola Interactiva de Demostración · @turf/turf</span>
+              <span>Herramienta de Prueba</span>
             </div>
-            <h1 className="section-title">Simulador de Telemetría GPS y Escenarios de Alerta</h1>
+            <h1 className="section-title">Simulador de Ruta</h1>
             <p className="section-subtitle">
-              Emite lotes a <code>POST /api/telemetry/batch</code> con UUID generado en cliente para
-              demostrar recorrido normal, desvío fuera de corredor y cola offline sin señal.
+              Simula el avance de una unidad en viaje, desvíos fuera de la ruta autorizada y zonas
+              sin cobertura.
             </p>
           </div>
 
@@ -415,8 +415,8 @@ export function SimulatorPage() {
             <span aria-hidden="true">{isOfflineMode ? '📵' : '📡'}</span>
             <span>
               {isOfflineMode
-                ? `Modo Sin Señal (${offlineQueue.length} en cola local)`
-                : 'Transmisión en Línea Activa'}
+                ? `Sin cobertura (${offlineQueue.length} pendientes)`
+                : 'Conexión activa'}
             </span>
           </div>
         </div>
@@ -438,7 +438,7 @@ export function SimulatorPage() {
         {/* PANEL IZQUIERDO DE CONTROLES DEL SIMULADOR */}
         <aside className="geo-side-panel">
           <div className="form-field">
-            <label htmlFor="sim-trip-select">1. Seleccionar Viaje Objetivo</label>
+            <label htmlFor="sim-trip-select">1. Viaje a simular</label>
             <select
               id="sim-trip-select"
               value={selectedTripId}
@@ -449,7 +449,8 @@ export function SimulatorPage() {
               )}
               {candidateTrips.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.unit.economicNumber} · {t.status} · {t.route.name}
+                  {t.unit.economicNumber} ·{' '}
+                  {t.status === 'InProgress' ? 'En curso' : 'Programado'} · {t.route.name}
                 </option>
               ))}
             </select>
@@ -458,8 +459,8 @@ export function SimulatorPage() {
           {tripDetail && tripDetail.status === 'Scheduled' && (
             <div className="draw-tools-box">
               <p style={{ margin: 0, fontSize: '0.82rem' }}>
-                Este viaje está en estado <strong>Scheduled</strong>. Inícialo primero para poder
-                enviar posiciones GPS:
+                Este viaje está <strong>programado</strong>. Inícialo primero para poder enviar
+                reportes de ubicación:
               </p>
               <button
                 type="button"
@@ -476,7 +477,7 @@ export function SimulatorPage() {
             <>
               <div className="form-field">
                 <label htmlFor="sim-progress">
-                  Avance sobre Corredor: <strong>{Math.round(routeProgress * 100)}%</strong> (±
+                  Avance en la ruta: <strong>{Math.round(routeProgress * 100)}%</strong> (margen ±
                   {tripDetail.routeDetail.corridorMeters} m)
                 </label>
                 <input
@@ -491,7 +492,7 @@ export function SimulatorPage() {
               </div>
 
               <div className="sim-scenarios-box">
-                <span className="detail-label">2. Escenarios de Demostración</span>
+                <span className="detail-label">2. Movimiento de la unidad</span>
 
                 <button
                   type="button"
@@ -499,7 +500,7 @@ export function SimulatorPage() {
                   disabled={isSending || tripDetail.status !== 'InProgress'}
                   onClick={() => void handleNormalStep()}
                 >
-                  🟢 Escenario 1: Avanzar en Ruta Normal
+                  🟢 Avanzar en ruta
                 </button>
 
                 <button
@@ -510,7 +511,7 @@ export function SimulatorPage() {
                   disabled={tripDetail.status !== 'InProgress'}
                   onClick={() => setIsAutoAdvancing((v) => !v)}
                 >
-                  {isAutoAdvancing ? '⏹ Detener Auto-Avance' : '▶️ Auto-Avanzar cada 3 s'}
+                  {isAutoAdvancing ? '⏹ Detener avance automático' : '▶️ Avance automático (cada 3 s)'}
                 </button>
 
                 <button
@@ -519,12 +520,12 @@ export function SimulatorPage() {
                   disabled={isSending || tripDetail.status !== 'InProgress'}
                   onClick={() => void handleSimulateDeviation()}
                 >
-                  🚨 Escenario 2: Simular Desvío (2 tramas fuera)
+                  🚨 Simular desvío de ruta
                 </button>
               </div>
 
               <div className="sim-scenarios-box">
-                <span className="detail-label">3. Pérdida / Recuperación de Señal e Idempotencia</span>
+                <span className="detail-label">3. Cobertura y sincronización</span>
 
                 <label className="checkbox-row">
                   <input
@@ -532,7 +533,7 @@ export function SimulatorPage() {
                     checked={isOfflineMode}
                     onChange={(e) => setIsOfflineMode(e.target.checked)}
                   />
-                  <span>📵 Cortar señal (encolar localmente sin enviar)</span>
+                  <span>📵 Simular zona sin cobertura (guardar pendientes)</span>
                 </label>
 
                 <button
@@ -541,7 +542,7 @@ export function SimulatorPage() {
                   disabled={isSending || offlineQueue.length === 0}
                   onClick={() => void handleFlushOfflineQueue()}
                 >
-                  📡 Reconectar y Enviar Cola ({offlineQueue.length})
+                  📡 Reconectar y enviar pendientes ({offlineQueue.length})
                 </button>
 
                 <button
@@ -550,7 +551,7 @@ export function SimulatorPage() {
                   disabled={isSending || !lastSentBatch}
                   onClick={() => void handleReplayLastBatchForIdempotency()}
                 >
-                  🔁 Reenviar Último Lote (Probar Duplicados)
+                  🔁 Reenviar último reporte
                 </button>
               </div>
             </>
@@ -578,28 +579,27 @@ export function SimulatorPage() {
 
           <div className="table-card">
             <div className="geo-table-header">
-              <h3>Bitácora de Lotes Enviados a POST /api/telemetry/batch</h3>
+              <h3>Historial de Reportes Enviados</h3>
               <span className="geo-table-hint">
-                Cola offline actual: <strong>{offlineQueue.length}</strong> posiciones
+                Pendientes por sincronizar: <strong>{offlineQueue.length}</strong>
               </span>
             </div>
 
             {auditLogs.length === 0 ? (
               <div className="empty-state">
-                Usa los botones de escenarios a la izquierda para emitir posiciones GPS y ver la
-                respuesta del motor de reglas.
+                Usa los controles a la izquierda para simular el movimiento de la unidad en la ruta.
               </div>
             ) : (
               <div className="table-responsive">
                 <table className="axiz-table">
                   <thead>
                     <tr>
-                      <th>Hora Envío</th>
-                      <th>Escenario</th>
-                      <th>Enviadas</th>
-                      <th>Aceptadas</th>
-                      <th>Duplicadas</th>
-                      <th>Alertas Disparadas</th>
+                      <th>Hora de Envío</th>
+                      <th>Acción</th>
+                      <th>Enviados</th>
+                      <th>Registrados</th>
+                      <th>Duplicados</th>
+                      <th>Alertas</th>
                     </tr>
                   </thead>
                   <tbody>
