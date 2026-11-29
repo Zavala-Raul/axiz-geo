@@ -1846,3 +1846,88 @@ code {
     grid-template-columns: 1fr;
   }
 }
+
+/* Historial de Recorridos (/historial) y Simulador de Telemetría (/simulador) */
+.history-unit-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.history-unit-selector label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--axiz-navy);
+}
+
+.history-unit-selector select {
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--axiz-gray);
+  font-size: 0.9rem;
+  min-width: 270px;
+  background-color: #ffffff;
+}
+
+.history-workspace-split {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  gap: 1.15rem;
+  align-items: start;
+}
+
+.timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 680px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.timeline-item {
+  background-color: var(--axiz-bg);
+  border: 1px solid var(--axiz-gray-light);
+  border-left: 3px solid var(--axiz-navy);
+  border-radius: 8px;
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.timeline-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.timeline-item__time {
+  font-size: 0.75rem;
+  color: var(--axiz-text-muted);
+}
+
+.timeline-item__desc {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--axiz-text);
+}
+
+.sim-scenarios-box {
+  background-color: var(--axiz-bg);
+  border: 1px solid var(--axiz-gray-light);
+  border-radius: 8px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+@media (max-width: 1080px) {
+  .history-workspace-split {
+    grid-template-columns: 1fr;
+  }
+}

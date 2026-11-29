@@ -1,3 +1,4 @@
+import { lineString, point, pointToLineDistance } from '@turf/turf';
 import { ApiError } from '../api/httpClient';
 import type {
   AlertDto,
@@ -12,9 +13,15 @@ import type {
   LiveUnitDto,
   OperatorDto,
   PagedResult,
+  PositionInput,
   PreviewRouteRequest,
   PreviewRouteResponse,
   RouteDto,
+  TelemetryBatchRequest,
+  TelemetryBatchResponse,
+  TrackDto,
+  TrackEventDto,
+  TrackPointDto,
   TripDetailDto,
   TripDto,
   TripStatus,
@@ -28,7 +35,13 @@ import type {
 import { toUtcIsoString } from '../utils/date';
 import { computeLineDistanceMeters } from '../utils/geoJsonBuilders';
 
-const MOCK_DB_STORAGE_KEY = 'axiz_geo_mock_db_v3';
+const MOCK_DB_STORAGE_KEY = 'axiz_geo_mock_db_v4';
+
+interface StoredMockPosition extends PositionInput {
+  unitId: Uuid;
+  insideCorridor: boolean;
+  isLate: boolean;
+}
 
 interface MockDbState {
   units: UnitDto[];
@@ -38,6 +51,7 @@ interface MockDbState {
   trips: TripDto[];
   liveFleet: LiveUnitDto[];
   alerts: AlertDto[];
+  positions: StoredMockPosition[];
 }
 
 function buildInitialMockDb(): MockDbState {
@@ -306,7 +320,103 @@ function buildInitialMockDb(): MockDbState {
     },
   ];
 
-  return { units, operators, routes, geofences, trips, liveFleet, alerts };
+  const positions: StoredMockPosition[] = [
+    // T-101 normal progression along Puente III -> Oradel
+    {
+      id: '80000000-0000-0000-0000-000000000001',
+      tripId: trips[0].id,
+      unitId: units[0].id,
+      location: { type: 'Point', coordinates: [-99.5371, 27.5973] },
+      accuracyMeters: 8,
+      speedKmh: 45,
+      heading: 195,
+      capturedAt: toUtcIsoString(now - 18 * 60 * 1000),
+      source: 'Simulator',
+      insideCorridor: true,
+      isLate: false,
+    },
+    {
+      id: '80000000-0000-0000-0000-000000000002',
+      tripId: trips[0].id,
+      unitId: units[0].id,
+      location: { type: 'Point', coordinates: [-99.5455, 27.582] },
+      accuracyMeters: 9,
+      speedKmh: 68,
+      heading: 198,
+      capturedAt: toUtcIsoString(now - 12 * 60 * 1000),
+      source: 'Simulator',
+      insideCorridor: true,
+      isLate: false,
+    },
+    {
+      id: '80000000-0000-0000-0000-000000000003',
+      tripId: trips[0].id,
+      unitId: units[0].id,
+      location: { type: 'Point', coordinates: [-99.559, 27.555] },
+      accuracyMeters: 8.5,
+      speedKmh: 74,
+      heading: 195,
+      capturedAt: toUtcIsoString(now - 22 * 1000),
+      source: 'Simulator',
+      insideCorridor: true,
+      isLate: false,
+    },
+    // T-102 progression on Oradel -> MX-85 followed by 2 deviated points
+    {
+      id: '80000000-0000-0000-0000-000000000004',
+      tripId: trips[1].id,
+      unitId: units[1].id,
+      location: { type: 'Point', coordinates: [-99.548, 27.4755] },
+      accuracyMeters: 7,
+      speedKmh: 52,
+      heading: 135,
+      capturedAt: toUtcIsoString(now - 26 * 60 * 1000),
+      source: 'Simulator',
+      insideCorridor: true,
+      isLate: false,
+    },
+    {
+      id: '80000000-0000-0000-0000-000000000005',
+      tripId: trips[1].id,
+      unitId: units[1].id,
+      location: { type: 'Point', coordinates: [-99.536, 27.462] },
+      accuracyMeters: 8,
+      speedKmh: 60,
+      heading: 130,
+      capturedAt: toUtcIsoString(now - 14 * 60 * 1000),
+      source: 'Simulator',
+      insideCorridor: true,
+      isLate: false,
+    },
+    {
+      id: '80000000-0000-0000-0000-000000000006',
+      tripId: trips[1].id,
+      unitId: units[1].id,
+      location: { type: 'Point', coordinates: [-99.5225, 27.4665] },
+      accuracyMeters: 9,
+      speedKmh: 24,
+      heading: 95,
+      capturedAt: toUtcIsoString(now - 90 * 1000),
+      source: 'Simulator',
+      insideCorridor: false,
+      isLate: false,
+    },
+    {
+      id: '80000000-0000-0000-0000-000000000007',
+      tripId: trips[1].id,
+      unitId: units[1].id,
+      location: { type: 'Point', coordinates: [-99.5195, 27.4685] },
+      accuracyMeters: 9,
+      speedKmh: 18,
+      heading: 125,
+      capturedAt: toUtcIsoString(now - 38 * 1000),
+      source: 'Simulator',
+      insideCorridor: false,
+      isLate: false,
+    },
+  ];
+
+  return { units, operators, routes, geofences, trips, liveFleet, alerts, positions };
 }
 
 function loadDb(): MockDbState {
@@ -1017,5 +1127,250 @@ export const mockCatalogAndTripStore = {
 
     saveDb(db);
     return { ...alert };
+  },
+
+  // ==================== ROUTE BY ID & HISTORICAL TRACK ====================
+  async getRouteById(id: Uuid): Promise<RouteDto> {
+    await delay(70);
+    const db = loadDb();
+    const found = db.routes.find((r) => r.id === id);
+    if (!found) throw new ApiError('Ruta no encontrada.', 404);
+    return found;
+  },
+
+  async getUnitTrack(unitId: Uuid, fromIso: string, toIso: string): Promise<TrackDto> {
+    await delay(140);
+    const db = loadDb();
+    const fromMs = new Date(fromIso).getTime();
+    const toMs = new Date(toIso).getTime();
+
+    const unitPositions = (db.positions ?? [])
+      .filter((p) => {
+        if (p.unitId !== unitId) return false;
+        const ts = new Date(p.capturedAt).getTime();
+        return ts >= fromMs && ts <= toMs;
+      })
+      .sort((a, b) => new Date(a.capturedAt).getTime() - new Date(b.capturedAt).getTime());
+
+    const points: TrackPointDto[] = unitPositions.map((p) => ({
+      location: p.location,
+      capturedAt: p.capturedAt,
+      speedKmh: p.speedKmh,
+      accuracyMeters: p.accuracyMeters,
+      insideCorridor: p.insideCorridor,
+    }));
+
+    const unitTrips = db.trips.filter((t) => t.unit.id === unitId);
+    const tripSummaries = unitTrips.map((t) => ({
+      id: t.id,
+      routeId: t.route.id,
+      routeName: t.route.name,
+      startedAt: t.startedAt,
+      endedAt: t.endedAt,
+    }));
+
+    const events: TrackEventDto[] = [];
+    for (const t of unitTrips) {
+      if (t.startedAt) {
+        const sMs = new Date(t.startedAt).getTime();
+        if (sMs >= fromMs && sMs <= toMs) {
+          events.push({
+            type: 'TripStarted',
+            at: t.startedAt,
+            description: `Inicio de viaje en corredor '${t.route.name}'`,
+          });
+        }
+      }
+      if (t.endedAt) {
+        const eMs = new Date(t.endedAt).getTime();
+        if (eMs >= fromMs && eMs <= toMs) {
+          events.push({
+            type: 'TripFinished',
+            at: t.endedAt,
+            description: `Fin de viaje en corredor '${t.route.name}'`,
+          });
+        }
+      }
+    }
+
+    for (const a of db.alerts ?? []) {
+      if (a.unit.id !== unitId) continue;
+      const aMs = new Date(a.createdAt).getTime();
+      if (aMs >= fromMs && aMs <= toMs) {
+        events.push({
+          type: 'Alert',
+          at: a.createdAt,
+          location: a.location,
+          alertId: a.id,
+          description: a.message,
+        });
+      }
+    }
+
+    events.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+
+    return {
+      unitId,
+      from: fromIso,
+      to: toIso,
+      path: {
+        type: 'LineString',
+        coordinates: points.map((p) => p.location.coordinates),
+      },
+      points,
+      trips: tripSummaries,
+      events,
+    };
+  },
+
+  // ==================== TELEMETRY BATCH INGESTION (SIMULATOR) ====================
+  async ingestTelemetryBatch(req: TelemetryBatchRequest): Promise<TelemetryBatchResponse> {
+    await delay(160);
+    if (!req.positions || req.positions.length === 0) {
+      throw new ApiError('El lote debe incluir al menos una posición.', 400);
+    }
+
+    const db = loadDb();
+    db.positions ??= [];
+    db.alerts ??= [];
+    db.liveFleet ??= [];
+
+    const existingIds = new Set(db.positions.map((p) => p.id));
+    let accepted = 0;
+    let duplicates = 0;
+    let alertsRaised = 0;
+    const rejected: { id: Uuid; reason: string }[] = [];
+    const nowMs = Date.now();
+
+    const ordered = [...req.positions].sort(
+      (a, b) => new Date(a.capturedAt).getTime() - new Date(b.capturedAt).getTime(),
+    );
+
+    for (const item of ordered) {
+      if (existingIds.has(item.id)) {
+        duplicates++;
+        continue;
+      }
+
+      const trip = db.trips.find((t) => t.id === item.tripId);
+      if (!trip) {
+        rejected.push({ id: item.id, reason: 'El viaje indicado no existe.' });
+        continue;
+      }
+      if (trip.status !== 'InProgress') {
+        throw new ApiError(
+          `El viaje de la unidad ${trip.unit.economicNumber} no está En Curso (estado: ${trip.status}).`,
+          409,
+        );
+      }
+
+      const route = db.routes.find((r) => r.id === trip.route.id);
+      let insideCorridor = true;
+      let distMeters = 0;
+
+      if (route && route.path.coordinates.length >= 2) {
+        distMeters = Math.round(
+          pointToLineDistance(
+            point(item.location.coordinates),
+            lineString(route.path.coordinates),
+            { units: 'meters' },
+          ),
+        );
+        insideCorridor = distMeters <= route.corridorMeters;
+      }
+
+      const capturedMs = new Date(item.capturedAt).getTime();
+      const isLate = nowMs - capturedMs > 120_000;
+
+      const previousForTrip = db.positions
+        .filter((p) => p.tripId === trip.id && p.accuracyMeters <= 50)
+        .sort((a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime())[0];
+
+      const stored: StoredMockPosition = {
+        ...item,
+        unitId: trip.unit.id,
+        insideCorridor,
+        isLate,
+      };
+      db.positions.push(stored);
+      existingIds.add(item.id);
+      accepted++;
+
+      trip.lastPositionAt = item.capturedAt;
+
+      // AccuracyRule (<= 50m) + DeviationRule (2 consecutive positions outside corridor)
+      const hasOpenDeviation = db.alerts.some(
+        (a) =>
+          a.trip.id === trip.id &&
+          a.type === 'Deviation' &&
+          (a.status === 'New' || a.status === 'InReview'),
+      );
+
+      if (
+        item.accuracyMeters <= 50 &&
+        !insideCorridor &&
+        previousForTrip &&
+        !previousForTrip.insideCorridor &&
+        !hasOpenDeviation
+      ) {
+        const newAlert: AlertDto = {
+          id: crypto.randomUUID(),
+          type: 'Deviation',
+          severity: 'High',
+          status: 'New',
+          message: `Unidad ${trip.unit.economicNumber} fuera del corredor autorizado (~${distMeters} m, 2 posiciones consecutivas confirmadas).`,
+          unit: { id: trip.unit.id, economicNumber: trip.unit.economicNumber },
+          trip: { id: trip.id, routeName: trip.route.name },
+          operatorName: trip.operator.fullName,
+          location: item.location,
+          isHistorical: isLate,
+          createdAt: toUtcIsoString(),
+        };
+        db.alerts.unshift(newAlert);
+        alertsRaised++;
+      }
+
+      // Update live fleet snapshot for this unit
+      const openCount = db.alerts.filter(
+        (a) => a.unit.id === trip.unit.id && (a.status === 'New' || a.status === 'InReview'),
+      ).length;
+
+      const liveStatus =
+        !insideCorridor || openCount > 0
+          ? 'Deviated'
+          : (item.speedKmh ?? 0) <= 2
+            ? 'Stopped'
+            : 'OnRoute';
+
+      const liveEntry: LiveUnitDto = {
+        unitId: trip.unit.id,
+        economicNumber: trip.unit.economicNumber,
+        operatorName: trip.operator.fullName,
+        tripId: trip.id,
+        routeName: trip.route.name,
+        liveStatus,
+        location: item.location,
+        speedKmh: item.speedKmh,
+        heading: item.heading,
+        accuracyMeters: item.accuracyMeters,
+        capturedAt: item.capturedAt,
+        openAlerts: openCount,
+      };
+
+      const liveIdx = db.liveFleet.findIndex((u) => u.unitId === trip.unit.id);
+      if (liveIdx >= 0) {
+        db.liveFleet[liveIdx] = liveEntry;
+      } else {
+        db.liveFleet.unshift(liveEntry);
+      }
+    }
+
+    saveDb(db);
+    return {
+      accepted,
+      duplicates,
+      rejected,
+      alertsRaised,
+    };
   },
 };
