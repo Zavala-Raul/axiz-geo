@@ -25,10 +25,9 @@ export function TripDetailModal({ tripId, onClose }: TripDetailModalProps) {
       <div className="modal-card">
         <div className="modal-header">
           <div>
-            <h2 id="trip-detail-title">Detalle Operativo del Viaje</h2>
+            <h2 id="trip-detail-title">Detalle del Viaje</h2>
             <p className="modal-subtitle">
-              Trazabilidad horaria en <code>America/Matamoros</code> y geometría GeoJSON del
-              corredor asignado.
+              Información de horarios, operador asignado y ruta autorizada.
             </p>
           </div>
           <button
@@ -89,7 +88,7 @@ export function TripDetailModal({ tripId, onClose }: TripDetailModalProps) {
             </div>
 
             <div className="route-summary-box">
-              <h3>Corredor Autorizado: {trip.routeDetail.name}</h3>
+              <h3>Ruta autorizada: {trip.routeDetail.name}</h3>
               <div className="route-metrics-row">
                 <span>
                   📏 Distancia:{' '}
@@ -101,9 +100,6 @@ export function TripDetailModal({ tripId, onClose }: TripDetailModalProps) {
                 </span>
                 <span>
                   🛡️ Margen permitido: <strong>±{trip.routeDetail.corridorMeters} m</strong>
-                </span>
-                <span>
-                  📍 Vértices GeoJSON: <strong>{trip.routeDetail.path.coordinates.length}</strong>
                 </span>
               </div>
             </div>

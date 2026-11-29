@@ -80,12 +80,12 @@ export function HistoryPage() {
           <div>
             <div className="status-badge status-badge--navy">
               <span aria-hidden="true">🕒</span>
-              <span>Auditoría Histórica Geoespacial</span>
+              <span>Consulta de Recorridos</span>
             </div>
-            <h1 className="section-title">Historial y Reproducción de Recorridos</h1>
+            <h1 className="section-title">Historial de Rutas</h1>
             <p className="section-subtitle">
-              Traza real superpuesta al corredor autorizado con diferenciación de puntos en ruta vs.
-              desvíos (horario <code>America/Matamoros</code>).
+              Revisa el trayecto realizado por cada unidad, velocidades registradas e incidencias
+              del periodo.
             </p>
           </div>
 
@@ -94,13 +94,13 @@ export function HistoryPage() {
             className="btn btn--secondary"
             onClick={() => setAnchorMs(Date.now())}
           >
-            🔄 Actualizar ventana temporal
+            🔄 Actualizar
           </button>
         </div>
 
         <div className="toolbar-row">
           <div className="history-unit-selector">
-            <label htmlFor="history-unit-select">Unidad auditada:</label>
+            <label htmlFor="history-unit-select">Unidad:</label>
             <select
               id="history-unit-select"
               value={selectedUnitId}
@@ -139,15 +139,15 @@ export function HistoryPage() {
       {/* KPIs del periodo */}
       <section className="kpi-strip">
         <div className="kpi-card">
-          <span className="kpi-card__label">📍 Muestras GPS</span>
+          <span className="kpi-card__label">📍 Registros GPS</span>
           <strong className="kpi-card__value">{points.length}</strong>
         </div>
         <div className="kpi-card kpi-card--ok">
-          <span className="kpi-card__label">🟢 Dentro de Corredor</span>
+          <span className="kpi-card__label">🟢 En Ruta</span>
           <strong className="kpi-card__value">{insideCount}</strong>
         </div>
         <div className="kpi-card kpi-card--danger">
-          <span className="kpi-card__label">🚨 Fuera de Corredor</span>
+          <span className="kpi-card__label">🚨 Fuera de Ruta</span>
           <strong className="kpi-card__value">{deviatedCount}</strong>
         </div>
         <div className="kpi-card">
@@ -155,7 +155,7 @@ export function HistoryPage() {
           <strong className="kpi-card__value">{maxSpeed} km/h</strong>
         </div>
         <div className="kpi-card kpi-card--warning">
-          <span className="kpi-card__label">📋 Eventos del Periodo</span>
+          <span className="kpi-card__label">📋 Eventos</span>
           <strong className="kpi-card__value">{track?.events.length ?? 0}</strong>
         </div>
       </section>
@@ -184,9 +184,9 @@ export function HistoryPage() {
 
           <div className="table-card">
             <div className="geo-table-header">
-              <h3>Muestras de Telemetría del Periodo ({points.length})</h3>
+              <h3>Registros del Recorrido ({points.length})</h3>
               <span className="geo-table-hint">
-                Ventana: {formatMatamorosDateTime(fromIso)} → {formatMatamorosDateTime(toIso)}
+                Periodo: {formatMatamorosDateTime(fromIso)} → {formatMatamorosDateTime(toIso)}
               </span>
             </div>
 
@@ -199,11 +199,11 @@ export function HistoryPage() {
                 <table className="axiz-table">
                   <thead>
                     <tr>
-                      <th>Fecha / Hora (Matamoros)</th>
-                      <th>Coordenadas [Lng, Lat]</th>
+                      <th>Fecha y Hora</th>
+                      <th>Ubicación</th>
                       <th>Velocidad</th>
                       <th>Precisión</th>
-                      <th>Evaluación Corredor</th>
+                      <th>Estado en Ruta</th>
                       <th className="text-right">Mapa</th>
                     </tr>
                   </thead>
@@ -212,7 +212,9 @@ export function HistoryPage() {
                       <tr key={`${pt.capturedAt}-${index}`}>
                         <td>{formatMatamorosDateTime(pt.capturedAt)}</td>
                         <td>
-                          <code>[{pt.location.coordinates.join(', ')}]</code>
+                          <code>
+                            {pt.location.coordinates[1]}, {pt.location.coordinates[0]}
+                          </code>
                         </td>
                         <td>{Math.round(pt.speedKmh ?? 0)} km/h</td>
                         <td>±{pt.accuracyMeters} m</td>
@@ -220,12 +222,12 @@ export function HistoryPage() {
                           {pt.insideCorridor === false ? (
                             <span className="status-badge status-badge--danger">
                               <span aria-hidden="true">🚨</span>
-                              <span>Fuera de Corredor</span>
+                              <span>Fuera de ruta</span>
                             </span>
                           ) : (
                             <span className="status-badge status-badge--success">
                               <span aria-hidden="true">🟢</span>
-                              <span>En Corredor</span>
+                              <span>En ruta</span>
                             </span>
                           )}
                         </td>

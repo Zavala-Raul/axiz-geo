@@ -80,7 +80,7 @@ export function UnitFormModal({
               {editingUnit ? `Editar Unidad ${editingUnit.economicNumber}` : 'Registrar Nueva Unidad'}
             </h2>
             <p className="modal-subtitle">
-              Las dimensiones de altura y peso se emplean en el ruteo de carga pesada (driving-hgv).
+              Captura los datos de identificación y dimensiones del tractocamión.
             </p>
           </div>
           <button

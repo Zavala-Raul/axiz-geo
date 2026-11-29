@@ -10,9 +10,9 @@ interface ProtectedRouteProps {
 }
 
 const ROLE_LABELS: Record<Role, string> = {
-  Admin: 'Administrador (Admin)',
-  Monitor: 'Monitoreo C4 (Monitor)',
-  Operator: 'Operador de Transporte (Operator)',
+  Admin: 'Administrador',
+  Monitor: 'Monitoreo',
+  Operator: 'Operador',
 };
 
 export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) {
@@ -26,7 +26,7 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
           <span className="loading-spinner" aria-hidden="true">
             ◎
           </span>
-          <p>Verificando sesión de Axiz Geo...</p>
+          <p>Verificando sesión...</p>
         </div>
       </div>
     );
@@ -43,18 +43,17 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
         <div className="forbidden-card">
           <div className="status-badge status-badge--danger">
             <span aria-hidden="true">🚫</span>
-            <span>HTTP 403 · Acceso Restringido por Rol</span>
+            <span>Acceso restringido</span>
           </div>
-          <h2>No tienes permisos para acceder a este módulo</h2>
+          <h2>No cuentas con permisos para ver esta sección</h2>
           <p>
-            Tu sesión actual tiene el rol <strong>{ROLE_LABELS[user.role]}</strong>. De acuerdo con
-            la matriz de permisos del contrato de API, esta vista solo está habilitada para:{' '}
-            <strong>{allowedRoles.map((r) => ROLE_LABELS[r]).join(', ')}</strong>.
+            Tu perfil actual es <strong>{ROLE_LABELS[user.role]}</strong>. Este módulo solo está
+            habilitado para: <strong>{allowedRoles.map((r) => ROLE_LABELS[r]).join(', ')}</strong>.
           </p>
           <div className="forbidden-actions">
             <Link to={homeRoute} className="btn btn--primary">
               <span aria-hidden="true">↩️</span>
-              <span>Ir a mi módulo principal</span>
+              <span>Volver al inicio</span>
             </Link>
           </div>
         </div>

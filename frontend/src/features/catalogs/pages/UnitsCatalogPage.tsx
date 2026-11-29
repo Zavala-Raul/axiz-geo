@@ -95,7 +95,7 @@ export function UnitsCatalogPage() {
   };
 
   const handleDeactivate = async (unit: UnitDto) => {
-    if (!window.confirm(`¿Deseas dar de baja lógica la unidad ${unit.economicNumber}?`)) {
+    if (!window.confirm(`¿Deseas dar de baja la unidad ${unit.economicNumber}?`)) {
       return;
     }
     setBannerFeedback(null);
@@ -126,12 +126,12 @@ export function UnitsCatalogPage() {
           <div>
             <div className="status-badge status-badge--navy">
               <span aria-hidden="true">🚛</span>
-              <span>Catálogo Operativo de Flota</span>
+              <span>Flota</span>
             </div>
-            <h1 className="section-title">Unidades (Tractocamiones)</h1>
+            <h1 className="section-title">Unidades</h1>
             <p className="section-subtitle">
-              Gestión de tractocamiones y parámetros físicos empleados por OpenRouteService (
-              <code>driving-hgv</code>) para corredores en Nuevo Laredo.
+              Administración de tractocamiones activos, placas y dimensiones para asignación de
+              rutas.
             </p>
           </div>
 
@@ -143,7 +143,7 @@ export function UnitsCatalogPage() {
           ) : (
             <div className="status-badge status-badge--sand" role="note">
               <span aria-hidden="true">👁️</span>
-              <span>Modo Consulta (Solo Admin edita)</span>
+              <span>Solo consulta</span>
             </div>
           )}
         </div>
@@ -215,7 +215,7 @@ export function UnitsCatalogPage() {
                     <th>Placas</th>
                     <th>Marca / Modelo</th>
                     <th>Año</th>
-                    <th>Dimensiones HGV</th>
+                    <th>Dimensiones</th>
                     <th>Estado</th>
                     {isAdmin && <th className="text-right">Acciones</th>}
                   </tr>

@@ -260,3 +260,11 @@ Se implementó `IExceptionHandler` para traducir de forma uniforme las excepcion
   1. **Recorrido normal**: Avance puntual o automático cada 3 segundos dentro del margen autorizado con UUID v4 generado en cliente (`crypto.randomUUID()`).
   2. **Desvío fuera de corredor**: Emisión de 2 posiciones consecutivas fuera del margen autorizado para activar en vivo la regla `DeviationRule` y disparar notificaciones SignalR + SMTP en `/monitor`.
   3. **Pérdida / recuperación de señal e idempotencia**: Modo sin señal que almacena las lecturas en una cola local (`localStorage`) conservando su `capturedAt` UTC original para sincronizarlas posteriormente en lote, además de un botón de reenvío idempotente que demuestra cómo el backend descarta UUIDs duplicados (`duplicates`) sin error.
+
+
+---
+
+## Fase 16 — Refinamiento de Lenguaje Operativo en la Interfaz de Usuario (`feature/frontend-clean-operational-ux`)
+
+- **Enfoque de producto comercial**: Se depuraron todas las vistas, modales y etiquetas del frontend para presentar un vocabulario natural de operación logística y monitoreo de transporte, reservando los detalles de arquitectura e implementación interna (`C4`, `SignalR`, `/hubs/fleet`, `POST /api/telemetry/batch`, `SRID 4326`, `GeoJSON`, `Terra Draw`, `@turf/turf`, `.NET 10`, `driving-hgv`, `America/Matamoros` y nombres crudos de enumeraciones en inglés) exclusivamente para la documentación técnica y la exposición.
+- **Consistencia en estados y navegación**: Se estandarizaron los indicadores de estado de unidades (`En ruta`, `Detenida`, `Fuera de ruta`, `Sin señal`, `En patio`), alertas (`Nueva`, `En revisión`, `Resuelta`, `Falsa alarma`) y viajes (`Programado`, `En curso`, `Completado`, `Cancelado`), manteniendo intacta toda la funcionalidad e integración en tiempo real con el backend.

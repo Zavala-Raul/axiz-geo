@@ -91,7 +91,7 @@ export function AlertResolutionModal({
         <form onSubmit={handleSubmit} className="catalog-form" noValidate>
           <div className="form-field">
             <label htmlFor="alert-resolution-input">
-              Motivo obligatorio de {isDismiss ? 'descarte' : 'resolución'} (mínimo 5 caracteres) *
+              Comentarios de {isDismiss ? 'descarte' : 'atención'} *
             </label>
             <textarea
               id="alert-resolution-input"
@@ -99,7 +99,7 @@ export function AlertResolutionModal({
               value={resolution}
               onChange={(e) => setResolution(e.target.value)}
               disabled={isSubmitting}
-              placeholder="Describe la acción tomada por el monitorista en turno..."
+              placeholder="Describe el seguimiento realizado..."
             />
           </div>
 

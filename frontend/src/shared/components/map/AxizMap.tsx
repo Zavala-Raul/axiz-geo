@@ -488,7 +488,7 @@ export function AxizMap({
       const previewRouteItem = [
         {
           id: 'draft-route',
-          name: 'Vista previa HGV',
+          name: 'Vista previa',
           path: draftRoute.path,
           corridorMeters: draftRoute.corridorMeters,
         },
@@ -637,27 +637,27 @@ export function AxizMap({
     <div className="axiz-map-card">
       <div className="axiz-map-topbar">
         <div className="axiz-map-topbar__left">
-          <span className="map-engine-pill">OpenFreeMap · SRID 4326</span>
+          <span className="map-engine-pill">Mapa Operativo</span>
           {interactionMode === 'draw-circle' && (
             <span className="map-mode-hint">
-              ⭕ Haz clic en el centro y arrastra para trazar el radio de la geocerca
+              ⭕ Haz clic en el centro y arrastra para definir el radio de la zona
             </span>
           )}
           {interactionMode === 'draw-polygon' && (
             <span className="map-mode-hint">
-              ⬠ Haz clic en cada vértice y cierra en el punto inicial para completar el polígono
+              ⬠ Haz clic en cada esquina y cierra en el punto inicial para completar la zona
             </span>
           )}
           {interactionMode === 'pick-waypoints' && (
             <span className="map-mode-hint">
-              📍 Haz clic en el mapa para agregar Origen, puntos intermedios y Destino
+              📍 Haz clic en el mapa para marcar origen, paradas intermedias y destino
             </span>
           )}
         </div>
 
         <div className="axiz-map-topbar__right">
-          <code className="map-coord-readout" title="Orden GeoJSON [longitud, latitud]">
-            [Lng: {cursorLngLat[0]}, Lat: {cursorLngLat[1]}]
+          <code className="map-coord-readout" title="Coordenadas del cursor">
+            {cursorLngLat[1]}, {cursorLngLat[0]}
           </code>
           <button
             type="button"
@@ -673,16 +673,16 @@ export function AxizMap({
 
       <div className="axiz-map-legend">
         <span>
-          <i className="legend-swatch legend-swatch--corridor" /> Corredor Autorizado
+          <i className="legend-swatch legend-swatch--corridor" /> Ruta autorizada
         </span>
         <span>
-          <i className="legend-swatch legend-swatch--allowed" /> Zona Permitida (Allowed)
+          <i className="legend-swatch legend-swatch--allowed" /> Zona permitida
         </span>
         <span>
-          <i className="legend-swatch legend-swatch--restricted" /> Zona Restringida (Restricted)
+          <i className="legend-swatch legend-swatch--restricted" /> Zona restringida
         </span>
         <span>
-          <i className="legend-swatch legend-swatch--draft" /> Trazo en Edición
+          <i className="legend-swatch legend-swatch--draft" /> Trazo en edición
         </span>
       </div>
     </div>

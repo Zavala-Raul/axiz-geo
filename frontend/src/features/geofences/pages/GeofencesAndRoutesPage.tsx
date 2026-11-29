@@ -132,11 +132,11 @@ export function GeofencesAndRoutesPage() {
             <div>
               <div className="status-badge status-badge--navy">
                 <span aria-hidden="true">🗺️</span>
-                <span>Consulta de Corredor Autorizado (Modo Operador)</span>
+                <span>Ruta Asignada</span>
               </div>
               <h1 className="section-title">Mi Ruta Autorizada</h1>
               <p className="section-subtitle">
-                Visualización vectorial en Nuevo Laredo del corredor asignado a tu viaje actual.
+                Consulta el recorrido y el margen permitido para tu viaje actual.
               </p>
             </div>
           </div>
@@ -309,7 +309,7 @@ export function GeofencesAndRoutesPage() {
         text:
           err instanceof ApiError
             ? err.message
-            : 'Error al calcular trazo HGV con el servicio de ruteo.',
+            : 'Error al calcular la ruta con el servicio de mapas.',
       });
     }
   };
@@ -321,21 +321,21 @@ export function GeofencesAndRoutesPage() {
     if (!validateEntityName(routeName)) {
       setFeedback({
         kind: 'error',
-        text: 'Ingresa un nombre descriptivo para el corredor autorizado.',
+        text: 'Ingresa un nombre descriptivo para la ruta autorizada.',
       });
       return;
     }
     if (!validateCorridorMeters(corridorMeters)) {
       setFeedback({
         kind: 'error',
-        text: 'El margen del corredor debe estar entre 25 m y 2,000 m.',
+        text: 'El margen permitido debe estar entre 25 m y 2,000 m.',
       });
       return;
     }
     if (waypoints.length < 2 || !previewPath) {
       setFeedback({
         kind: 'error',
-        text: 'Primero marca los waypoints y pulsa "Calcular Ruta HGV" para validar el trazo.',
+        text: 'Primero marca los puntos en el mapa y pulsa "Calcular ruta" para validar el recorrido.',
       });
       return;
     }
@@ -440,7 +440,7 @@ export function GeofencesAndRoutesPage() {
               className={`geo-tab-btn ${activeTab === 'routes' ? 'geo-tab-btn--active' : ''}`}
               onClick={() => handleTabChange('routes')}
             >
-              🛣️ Corredores ({activeRoutes.length})
+              🛣️ Rutas ({activeRoutes.length})
             </button>
           </div>
 
@@ -449,12 +449,12 @@ export function GeofencesAndRoutesPage() {
               <div>
                 <h2 className="geo-panel-title">Configurar Geocerca</h2>
                 <p className="geo-panel-subtitle">
-                  Dibuja zonas seguras o de exclusión directamente con Terra Draw sobre Nuevo Laredo.
+                  Delimita zonas permitidas o restringidas directamente sobre el mapa.
                 </p>
               </div>
 
               <div className="draw-tools-box">
-                <span className="detail-label">1. Herramienta de Dibujo en Mapa</span>
+                <span className="detail-label">1. Dibujar en el mapa</span>
                 <div className="draw-tools-row">
                   <button
                     type="button"
@@ -480,24 +480,25 @@ export function GeofencesAndRoutesPage() {
                     onClick={handleUseCenterPoint}
                     title="Colocar círculo inicial en el centro de Nuevo Laredo"
                   >
-                    📍 Punto Base
+                    📍 Punto base
                   </button>
                 </div>
 
                 {drawnCircleCenter && geoType === 'Circle' && (
                   <div className="geometry-ready-pill">
-                    ✅ Centro capturado: <code>[{drawnCircleCenter.coordinates.join(', ')}]</code>
+                    ✅ Centro seleccionado ({drawnCircleCenter.coordinates[1]},{' '}
+                    {drawnCircleCenter.coordinates[0]})
                   </div>
                 )}
                 {drawnPolygon && geoType === 'Polygon' && (
                   <div className="geometry-ready-pill">
-                    ✅ Polígono cerrado ({(drawnPolygon.coordinates[0]?.length ?? 1) - 1} vértices)
+                    ✅ Zona cerrada ({(drawnPolygon.coordinates[0]?.length ?? 1) - 1} esquinas)
                   </div>
                 )}
               </div>
 
               <div className="form-field">
-                <label htmlFor="geo-name">Nombre de la Zona *</label>
+                <label htmlFor="geo-name">Nombre de la zona *</label>
                 <input
                   id="geo-name"
                   type="text"
@@ -508,14 +509,14 @@ export function GeofencesAndRoutesPage() {
               </div>
 
               <div className="form-field">
-                <label htmlFor="geo-kind">Tipo de Regla Espacial *</label>
+                <label htmlFor="geo-kind">Tipo de zona *</label>
                 <select
                   id="geo-kind"
                   value={geoKind}
                   onChange={(e) => setGeoKind(e.target.value as GeofenceKind)}
                 >
-                  <option value="Allowed">🟢 Zona Permitida / Segura (Allowed)</option>
-                  <option value="Restricted">🚨 Zona de Exclusión / Prohibida (Restricted)</option>
+                  <option value="Allowed">🟢 Zona permitida</option>
+                  <option value="Restricted">🚨 Zona restringida</option>
                 </select>
               </div>
 
@@ -559,16 +560,15 @@ export function GeofencesAndRoutesPage() {
           ) : (
             <form onSubmit={handleSaveRoute} className="geo-config-form" noValidate>
               <div>
-                <h2 className="geo-panel-title">Configurar Corredor HGV</h2>
+                <h2 className="geo-panel-title">Configurar Ruta Autorizada</h2>
                 <p className="geo-panel-subtitle">
-                  Marca waypoints en el mapa y calcula el trazo para tractocamión (
-                  <code>driving-hgv</code>).
+                  Marca el origen y destino en el mapa para trazar la ruta de transporte.
                 </p>
               </div>
 
               <div className="draw-tools-box">
                 <span className="detail-label">
-                  1. Waypoints Marcados ({waypoints.length})
+                  1. Puntos marcados ({waypoints.length})
                 </span>
                 <div className="draw-tools-row">
                   <button
@@ -578,7 +578,7 @@ export function GeofencesAndRoutesPage() {
                     }`}
                     onClick={() => setInteractionMode('pick-waypoints')}
                   >
-                    📍 Marcar en Mapa
+                    📍 Marcar en mapa
                   </button>
                   <button
                     type="button"
@@ -603,20 +603,20 @@ export function GeofencesAndRoutesPage() {
                       setPreviewPath(null);
                       setPreviewMetrics(null);
                     }}
-                    title="Cargar origen Puente III y destino Oradel de muestra"
+                    title="Cargar origen Puente III y destino Parque Oradel de ejemplo"
                   >
-                    ⚡ Demo HGV
+                    ⚡ Ruta ejemplo
                   </button>
                 </div>
 
                 <div className="form-field" style={{ marginTop: '0.5rem' }}>
-                  <label htmlFor="route-unit-dim">Dimensiones de Unidad (opcional)</label>
+                  <label htmlFor="route-unit-dim">Unidad de referencia (opcional)</label>
                   <select
                     id="route-unit-dim"
                     value={selectedUnitId}
                     onChange={(e) => setSelectedUnitId(e.target.value)}
                   >
-                    <option value="">Tractocamión estándar HGV</option>
+                    <option value="">Tractocamión estándar</option>
                     {(unitsQuery.data?.items ?? []).map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.economicNumber} ({u.heightMeters ?? 4.1}m · {u.weightTons ?? 36}t)
@@ -635,21 +635,21 @@ export function GeofencesAndRoutesPage() {
                   <span aria-hidden="true">🧮</span>
                   <span>
                     {previewRouteMutation.isPending
-                      ? 'Calculando trazo HGV...'
-                      : '2. Calcular Ruta HGV (Preview)'}
+                      ? 'Calculando ruta...'
+                      : '2. Calcular ruta'}
                   </span>
                 </button>
 
                 {previewMetrics && (
                   <div className="geometry-ready-pill">
-                    ✅ Trazo listo: {(previewMetrics.distanceMeters / 1000).toFixed(2)} km · ~
+                    ✅ Ruta lista: {(previewMetrics.distanceMeters / 1000).toFixed(2)} km · ~
                     {Math.max(1, Math.round(previewMetrics.durationSeconds / 60))} min
                   </div>
                 )}
               </div>
 
               <div className="form-field">
-                <label htmlFor="route-name">Nombre del Corredor *</label>
+                <label htmlFor="route-name">Nombre de la ruta *</label>
                 <input
                   id="route-name"
                   type="text"
@@ -661,7 +661,7 @@ export function GeofencesAndRoutesPage() {
 
               <div className="form-field">
                 <label htmlFor="route-buffer">
-                  Ancho de margen permitido (Buffer): <strong>±{corridorMeters} m</strong>
+                  Margen permitido: <strong>±{corridorMeters} m</strong>
                 </label>
                 <input
                   id="route-buffer"
@@ -686,7 +686,7 @@ export function GeofencesAndRoutesPage() {
                 >
                   <span aria-hidden="true">💾</span>
                   <span>
-                    {createRouteMutation.isPending ? 'Guardando...' : 'Guardar Corredor'}
+                    {createRouteMutation.isPending ? 'Guardando...' : 'Guardar Ruta'}
                   </span>
                 </button>
                 <button type="button" className="btn btn--secondary" onClick={resetRouteDraft}>
@@ -727,11 +727,11 @@ export function GeofencesAndRoutesPage() {
             <div className="geo-table-header">
               <h3>
                 {activeTab === 'geofences'
-                  ? 'Geocercas Activas en Nuevo Laredo'
-                  : 'Corredores Autorizados de Carga Pesada'}
+                  ? 'Geocercas Activas'
+                  : 'Rutas Autorizadas'}
               </h3>
               <span className="geo-table-hint">
-                Haz clic en <strong>Enfocar</strong> para centrar la geometría en el mapa
+                Haz clic en <strong>Enfocar</strong> para ubicar el registro en el mapa
               </span>
             </div>
 
@@ -801,10 +801,10 @@ export function GeofencesAndRoutesPage() {
                 <table className="axiz-table">
                   <thead>
                     <tr>
-                      <th>Corredor Autorizado</th>
+                      <th>Ruta Autorizada</th>
                       <th>Distancia</th>
                       <th>Duración Est.</th>
-                      <th>Margen (Buffer)</th>
+                      <th>Margen</th>
                       <th className="text-right">Acciones</th>
                     </tr>
                   </thead>

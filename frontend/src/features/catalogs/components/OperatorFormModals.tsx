@@ -66,8 +66,7 @@ export function CreateOperatorModal({
           <div>
             <h2 id="create-operator-title">Registrar Nuevo Operador</h2>
             <p className="modal-subtitle">
-              Crea el perfil operativo y aprovisiona automáticamente su usuario con rol{' '}
-              <code>Operator</code>.
+              Registra los datos del conductor y su cuenta de acceso a la plataforma.
             </p>
           </div>
           <button
@@ -131,7 +130,7 @@ export function CreateOperatorModal({
 
           <div className="form-grid-2">
             <div className="form-field">
-              <label htmlFor="op-email">Correo de Acceso (Rol Operator) *</label>
+              <label htmlFor="op-email">Correo electrónico *</label>
               <input
                 id="op-email"
                 type="email"
@@ -291,7 +290,7 @@ export function EditOperatorModal({
 
           <label className="checkbox-row">
             <input type="checkbox" {...register('isActive')} disabled={isSubmitting} />
-            <span>Operador activo (desmarcar revoca tokens activos de sesión)</span>
+            <span>Operador activo (si se desmarca, se cerrará su sesión)</span>
           </label>
 
           <div className="modal-footer">

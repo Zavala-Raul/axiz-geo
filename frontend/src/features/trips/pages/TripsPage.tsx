@@ -101,7 +101,7 @@ export function TripsPage() {
       await startMutation.mutateAsync(trip.id);
       setFeedback({
         kind: 'success',
-        text: `Viaje de la unidad ${trip.unit.economicNumber} iniciado (InProgress). Recepción de telemetría habilitada.`,
+        text: `Viaje de la unidad ${trip.unit.economicNumber} iniciado.`,
       });
     } catch (err: unknown) {
       setFeedback({
@@ -159,12 +159,11 @@ export function TripsPage() {
             <div>
               <div className="status-badge status-badge--navy">
                 <span aria-hidden="true">🚛</span>
-                <span>Bitácora de Operador en Turno</span>
+                <span>Operador en Turno</span>
               </div>
               <h1 className="section-title">Mis Viajes Asignados</h1>
               <p className="section-subtitle">
-                Inicia o finaliza tus viajes asignados y reporta telemetría GPS sobre tu corredor
-                autorizado.
+                Consulta tus rutas asignadas e inicia o finaliza tus recorridos.
               </p>
             </div>
           </div>
@@ -267,7 +266,7 @@ export function TripsPage() {
                     <>
                       <Link to="/simulador" className="btn btn--secondary">
                         <span aria-hidden="true">🎛️</span>
-                        <span>Simulador GPS</span>
+                        <span>Simulador de Ruta</span>
                       </Link>
                       <button
                         type="button"
@@ -302,12 +301,11 @@ export function TripsPage() {
           <div>
             <div className="status-badge status-badge--navy">
               <span aria-hidden="true">🧭</span>
-              <span>Despacho y Control de Ciclo de Vida</span>
+              <span>Programación y Seguimiento</span>
             </div>
-            <h1 className="section-title">Gestión de Viajes</h1>
+            <h1 className="section-title">Viajes</h1>
             <p className="section-subtitle">
-              Vinculación de unidad, operador y corredor autorizado en horario fronterizo{' '}
-              <code>America/Matamoros</code>.
+              Asignación de unidad, operador y ruta autorizada por viaje.
             </p>
           </div>
 

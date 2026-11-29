@@ -75,7 +75,7 @@ export function OperatorsCatalogPage() {
   };
 
   const handleDeactivate = async (operator: OperatorDto) => {
-    if (!window.confirm(`¿Deseas dar de baja lógica al operador ${operator.fullName}?`)) {
+    if (!window.confirm(`¿Deseas dar de baja al operador ${operator.fullName}?`)) {
       return;
     }
     setBannerFeedback(null);
@@ -106,12 +106,11 @@ export function OperatorsCatalogPage() {
           <div>
             <div className="status-badge status-badge--navy">
               <span aria-hidden="true">🪪</span>
-              <span>Catálogo de Personal Operativo</span>
+              <span>Personal Operativo</span>
             </div>
-            <h1 className="section-title">Operadores de Transporte</h1>
+            <h1 className="section-title">Operadores</h1>
             <p className="section-subtitle">
-              Conductores con licencia federal vinculados 1 a 1 con su cuenta de acceso de rol{' '}
-              <code>Operator</code>.
+              Directorio de conductores, licencias federales y cuentas de acceso.
             </p>
           </div>
 
@@ -130,7 +129,7 @@ export function OperatorsCatalogPage() {
           ) : (
             <div className="status-badge status-badge--sand" role="note">
               <span aria-hidden="true">👁️</span>
-              <span>Modo Consulta (Solo Admin edita)</span>
+              <span>Solo consulta</span>
             </div>
           )}
         </div>
@@ -201,7 +200,7 @@ export function OperatorsCatalogPage() {
                     <th>Nombre Completo</th>
                     <th>Licencia Federal</th>
                     <th>Teléfono</th>
-                    <th>Cuenta vinculada</th>
+                    <th>Correo Electrónico</th>
                     <th>Estado</th>
                     {isAdmin && <th className="text-right">Acciones</th>}
                   </tr>
