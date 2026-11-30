@@ -1,6 +1,6 @@
-bin/
-obj/
+**/bin/
+**/obj/
 tests/
 *.user
-appsettings.Development.json
-appsettings.Local.json
+**/appsettings.Development.json
+**/appsettings.Local.json
