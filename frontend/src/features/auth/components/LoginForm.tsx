@@ -50,15 +50,15 @@ export function LoginForm({
             />
             <div>
               <h1 className="brand-title">AXIZ GEO</h1>
-              <p className="brand-tagline">Sistema Telemático de Monitoreo y Geocercas</p>
+              <p className="brand-tagline">Tecnología que orienta</p>
             </div>
           </div>
 
           <div className="brand-summary">
-            <h2>Control Geoespacial de Transporte de Carga</h2>
+            <h2>Monitoreo y Control de Transporte de Carga</h2>
             <p>
-              Plataforma de monitoreo de corredores autorizados, evaluación de geocercas y gestión
-              de alertas operativas en <strong>Nuevo Laredo, Tamaulipas</strong>.
+              Seguimiento de rutas autorizadas, control de zonas operativas y atención de alertas
+              en <strong>Nuevo Laredo, Tamaulipas</strong>.
             </p>
           </div>
 
@@ -66,22 +66,22 @@ export function LoginForm({
             <li>
               <span aria-hidden="true">📍</span>
               <span>
-                <strong>Estándar GeoJSON SRID 4326:</strong> Corredores de carga pesada y geocercas
-                vectoriales sobre OpenFreeMap.
-              </span>
-            </li>
-            <li>
-              <span aria-hidden="true">⏱️</span>
-              <span>
-                <strong>Horario Local Fronterizo:</strong> Trazabilidad operativa sincronizada en{' '}
-                <code>America/Matamoros</code>.
+                <strong>Rutas autorizadas:</strong> Supervisión continua sobre corredores de carga
+                pesada y patios logísticos.
               </span>
             </li>
             <li>
               <span aria-hidden="true">🔔</span>
               <span>
-                <strong>Supervisión por Rol:</strong> Accesos diferenciados para Administración,
-                Monitoreo C4 y Operadores de Tractocamión.
+                <strong>Alertas oportunas:</strong> Detección inmediata de desvíos, ingreso a zonas
+                restringidas y pérdida de contacto.
+              </span>
+            </li>
+            <li>
+              <span aria-hidden="true">🧭</span>
+              <span>
+                <strong>Operación coordinada:</strong> Vistas dedicadas para administración,
+                personal de monitoreo y operadores.
               </span>
             </li>
           </ul>
@@ -90,15 +90,13 @@ export function LoginForm({
         <section className="login-form-panel" aria-label="Formulario de inicio de sesión">
           <div className="login-header">
             <h2>Iniciar Sesión</h2>
-            <p>Ingresa con tu cuenta institucional para acceder al sistema.</p>
-            <div className="mode-pill" role="status">
-              <span aria-hidden="true">{useMocks ? '🧪' : '🌐'}</span>
-              <span>
-                {useMocks
-                  ? 'Modo Simulación Activo (VITE_USE_MOCKS=true)'
-                  : 'Conectado a API Backend (.NET 10)'}
-              </span>
-            </div>
+            <p>Ingresa tus credenciales para acceder a la plataforma.</p>
+            {useMocks && (
+              <div className="mode-pill" role="status">
+                <span aria-hidden="true">🧪</span>
+                <span>Modo demostración local</span>
+              </div>
+            )}
           </div>
 
           {errorMessage && (
@@ -154,11 +152,10 @@ export function LoginForm({
           <div className="demo-accounts-box">
             <div className="demo-accounts-header">
               <span aria-hidden="true">⚡</span>
-              <h3>Cuentas Semilla de Demostración</h3>
+              <h3>Accesos rápidos de prueba</h3>
             </div>
             <p className="demo-accounts-subtitle">
-              Selecciona un perfil para autocompletar credenciales según la matriz de roles del
-              contrato de API:
+              Selecciona una cuenta para completar los datos de acceso:
             </p>
             <div className="demo-accounts-grid">
               {demoAccounts.map((account) => {

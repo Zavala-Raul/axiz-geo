@@ -199,3 +199,72 @@ Se implementó `IExceptionHandler` para traducir de forma uniforme las excepcion
 ### 11.2 Notificaciones de Alertas por Correo Electrónico SMTP (`EmailAlertNotificationChannel`)
 - Implementa la interfaz `IAlertNotificationChannel` conectándose de forma limpia al despachador **Observer** (`SignalRFleetNotifier`) sin modificar el motor de reglas (**Principio Abierto/Cerrado — OCP**).
 - Construye plantillas HTML corporativas de **Axiz Geo** con severidad, unidad, operador, hora convertida a `America/Matamoros` y enlace directo al punto exacto en **OpenStreetMap**, operando de manera tolerante a fallos cuando `Notifications:Email:Enabled` está desactivado.
+
+
+---
+
+## Fase 12 — Catálogos Operativos y Gestión de Viajes en Frontend (`feature/frontend-catalogs-and-trips`)
+
+### 12.1 Gestión de Estado Asíncrono con TanStack Query y Formularios Tipados con React Hook Form + Zod
+- **Caché e invalidación declarativa (`@tanstack/react-query`)**: Se configuró `QueryClientProvider` en `App.tsx` y se crearon los Custom Hooks `useCatalogs.ts` y `useTrips.ts` para administrar consultas paginadas, filtros reactivos e invalidación automática de caché tras cada mutación (`POST`, `PUT`, `DELETE`).
+- **Validaciones simétricas con el Backend (`zod` + `react-hook-form`)**: En `catalogSchemas.ts` y `tripSchemas.ts` se replicaron exactamente las restricciones de FluentValidation del servidor (rangos de año `1990–2035`, dimensiones HGV `2.0–6.0 m` y `1.0–80.0 t`, política de contraseña de Identity para nuevos operadores y límites de caracteres), previniendo viajes innecesarios de red y mostrando errores `409 Conflict` provenientes de `ProblemDetails`.
+- **Almacén simulado consistente (`mockStore.ts`)**: Respaldado en `localStorage` con los mismos datos semilla de Nuevo Laredo que `DbSeeder.cs` (`T-101`, `T-102`, `T-103`, operadores y rutas reales), permitiendo probar altas, bajas lógicas y transiciones de viajes tanto con `VITE_USE_MOCKS=true` como contra la API `.NET 10`.
+
+### 12.2 Catálogos de Unidades y Operadores (`/catalogos/unidades`, `/catalogos/operadores`)
+- **`UnitsCatalogPage` y `UnitFormModal`**: Tabla paginada con buscador en vivo, filtro de inactivas, visualización de dimensiones `driving-hgv` y controles de alta, edición y baja lógica habilitados exclusivamente para `Admin` (mostrando insignia de solo lectura a `Monitor`).
+- **`OperatorsCatalogPage` y `OperatorFormModals`**: Alta de operadores aprovisionando simultáneamente su cuenta con rol `Operator`, edición de datos de contacto/licencia federal y protección contra baja lógica cuando existe un viaje `InProgress`.
+
+### 12.3 Despacho y Ciclo de Vida de Viajes por Rol (`/viajes`)
+- **Vista de Despacho (`Admin` / `Monitor`)**: Filtro rápido por `TripStatus` (`Scheduled`, `InProgress`, `Completed`, `Cancelled`), modal `CreateTripModal` que convierte la fecha local programada a ISO 8601 UTC (`toUtcIsoString()`), modal de auditoría `TripDetailModal` con métricas del corredor GeoJSON y acciones de inicio, cierre y cancelación.
+- **Vista dedicada de Operador (`Operator`)**: Consume `GET /api/trips/mine` presentando tarjetas operativas de sus viajes asignados con botones directos para **Iniciar Viaje** (`/start`), **Finalizar Viaje** (`/finish`), **Ver Corredor** y acceso directo al **Simulador GPS** (`/simulador`).
+
+
+---
+
+## Fase 13 — Cartografía Vectorial MapLibre + OpenFreeMap, Terra Draw y Corredores HGV (`feature/frontend-map-and-geofences`)
+
+### 13.1 Motor Cartográfico Reutilizable (`AxizMap.tsx` y `geoJsonBuilders.ts`)
+- **MapLibre GL JS + OpenFreeMap**: Se construyó el componente `AxizMap` utilizando el estilo vectorial abierto `https://tiles.openfreemap.org/styles/liberty` (sin API keys propietarias) centrado en Nuevo Laredo `[-99.5075, 27.4763]` (SRID 4326), con barra superior de lectura dinámica de coordenadas en orden GeoJSON `[longitud, latitud]`, escala métrica y controles de navegación.
+- **Geometrías métricas con `@turf/turf`**: `geoJsonBuilders.ts` proyecta geocercas circulares (`Point` + `radiusMeters`) a polígonos geodésicos de 64 segmentos y calcula en tiempo real la envolvente espacial (`buffer`) en metros alrededor del `LineString` de cada ruta autorizada.
+
+### 13.2 Dibujo Interactivo de Geocercas con Terra Draw y Creación de Corredores HGV (`/geocercas`)
+- **Integración con `terra-draw` y `terra-draw-maplibre-gl-adapter`**: Permite trazar directamente en el lienzo geocercas circulares (`TerraDrawCircleMode`, extrayendo centroide y radio en metros) y poligonales cerradas (`TerraDrawPolygonMode`), clasificándolas como `Allowed` o `Restricted` con vista previa reactiva al deslizador de radio.
+- **Trazado de Corredores para Tractocamión (`POST /api/routes/preview` + `POST /api/routes`)**: Captura waypoints (`Origen`, intermedios, `Destino`) dando clic sobre el mapa, permite seleccionar una unidad para enviar sus dimensiones (`heightMeters`, `weightTons`) al cálculo `driving-hgv`, ajusta dinámicamente el ancho del corredor (`corridorMeters`) y registra la ruta autorizada.
+- **Adaptación por Rol (`Operator`)**: Cuando un usuario con rol `Operator` ingresa a `/geocercas`, el módulo renderiza en modo de solo lectura el corredor autorizado de su viaje activo sin invocar endpoints exclusivos de `Admin`/`Monitor`.
+
+
+---
+
+## Fase 14 — Centro de Monitoreo en Vivo C4, SignalR (`/hubs/fleet`) y Bandeja de Alertas (`feature/frontend-live-fleet-and-alerts`)
+
+### 14.1 Estado Reactivo en Tiempo Real con Zustand y SignalR (`useLiveFleetStore.ts` + `useFleetRealtime.ts`)
+- **Store desacoplado (`zustand`)**: Centraliza la posición actual de las unidades (`liveUnits`), los indicadores ejecutivos (`summary`), las alertas abiertas/cerradas y las notificaciones emergentes (`toastAlert`), fusionando en `O(1)` los eventos incrementales del servidor sin recargar la página completa.
+- **Cliente WebSockets (`@microsoft/signalr`) con Plan B automático**: `useFleetRealtime` conecta a `${API_ORIGIN}/hubs/fleet` enviando el token mediante `accessTokenFactory`, suscribe `UnitUpdated`, `AlertRaised` y `AlertUpdated` con reconexión automática, y activa un respaldo de *polling* cada 10 segundos (`GET /api/fleet/live`, `GET /api/dashboard/summary` y `GET /api/alerts`) cuando el socket se desconecta o en modo `VITE_USE_MOCKS=true`.
+
+### 14.2 Panel C4 de Supervisión de Flota y Máquina de Estados de Alertas (`/monitor`)
+- **Marcadores accesibles sobre MapLibre (`AxizMap.tsx`)**: Renderiza cada tractocamión sobre sus corredores y geocercas en Nuevo Laredo combinando color semántico, ícono y número económico (`🟢 T-101`, `🚨 T-102`, `🅿️ T-103`), además de ventana emergente con velocidad, operador y antigüedad relativa (`"hace 38 s"`).
+- **Flujo de Atención de Alertas (`LiveMonitorPage.tsx` + `AlertResolutionModal.tsx`)**: Implementa en interfaz las transiciones del **Patrón State** (`New → InReview → Resolved | Dismissed`), exigiendo motivo obligatorio de al menos 5 caracteres al validar o descartar como falsa alarma y distinguiendo alertas históricas sincronizadas tras pérdida de señal (`isHistorical`).
+
+
+---
+
+## Fase 15 — Historial de Recorridos (`1h – 24h`) y Simulador Interactivo de Telemetría GPS (`feature/frontend-history-and-simulator`)
+
+### 15.1 Auditoría Histórica de Trayectorias y Eventos (`/historial`)
+- **Superposición de Corredor Autorizado y Traza Real (`HistoryPage.tsx` + `AxizMap.tsx`)**: Consume `GET /api/units/{unitId}/track?from=&to=` con selectores rápidos de **`1 h`**, **`6 h`**, **`12 h`** (por defecto) y **`24 h`**, descargando en paralelo los corredores asociados (`GET /api/routes/{id}`) para pintarlos como envolvente inferior y superponer encima la línea real y cada muestra GPS coloreada según `insideCorridor` (verde en ruta / rojo fuera de corredor).
+- **Línea de Tiempo Cronológica**: Presenta todos los eventos del periodo (`TripStarted`, `Stop`, `Alert`, `TripFinished`) y la tabla de lecturas GPS formateadas en la zona horaria `America/Matamoros` con enfoque rápido sobre el mapa.
+
+### 15.2 Simulador de Telemetría GPS con `@turf/turf`, Cola Offline e Idempotencia (`/simulador`)
+- **Interpolación Geoespacial (`SimulatorPage.tsx`)**: Emplea `@turf/turf` (`along`, `bearing`, `destination`, `length`) sobre la geometría `LineString` del viaje activo para proyectar coordenadas realistas dentro del corredor o desplazadas perpendicularmente fuera de `corridorMeters`.
+- **Tres Escenarios Clave de Demostración (`POST /api/telemetry/batch`)**:
+  1. **Recorrido normal**: Avance puntual o automático cada 3 segundos dentro del margen autorizado con UUID v4 generado en cliente (`crypto.randomUUID()`).
+  2. **Desvío fuera de corredor**: Emisión de 2 posiciones consecutivas fuera del margen autorizado para activar en vivo la regla `DeviationRule` y disparar notificaciones SignalR + SMTP en `/monitor`.
+  3. **Pérdida / recuperación de señal e idempotencia**: Modo sin señal que almacena las lecturas en una cola local (`localStorage`) conservando su `capturedAt` UTC original para sincronizarlas posteriormente en lote, además de un botón de reenvío idempotente que demuestra cómo el backend descarta UUIDs duplicados (`duplicates`) sin error.
+
+
+---
+
+## Fase 16 — Refinamiento de Lenguaje Operativo en la Interfaz de Usuario (`feature/frontend-clean-operational-ux`)
+
+- **Enfoque de producto comercial**: Se depuraron todas las vistas, modales y etiquetas del frontend para presentar un vocabulario natural de operación logística y monitoreo de transporte, reservando los detalles de arquitectura e implementación interna (`C4`, `SignalR`, `/hubs/fleet`, `POST /api/telemetry/batch`, `SRID 4326`, `GeoJSON`, `Terra Draw`, `@turf/turf`, `.NET 10`, `driving-hgv`, `America/Matamoros` y nombres crudos de enumeraciones en inglés) exclusivamente para la documentación técnica y la exposición.
+- **Consistencia en estados y navegación**: Se estandarizaron los indicadores de estado de unidades (`En ruta`, `Detenida`, `Fuera de ruta`, `Sin señal`, `En patio`), alertas (`Nueva`, `En revisión`, `Resuelta`, `Falsa alarma`) y viajes (`Programado`, `En curso`, `Completado`, `Cancelado`), manteniendo intacta toda la funcionalidad e integración en tiempo real con el backend.

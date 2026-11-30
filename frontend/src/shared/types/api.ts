@@ -107,6 +107,27 @@ export interface RouteDto {
   createdBy: string;
 }
 
+export interface PreviewRouteRequest {
+  waypoints: GeoJsonPoint[];
+  unitId?: Uuid;
+}
+
+export interface PreviewRouteResponse {
+  path: GeoJsonLineString;
+  distanceMeters: number;
+  durationSeconds: number;
+}
+
+export interface UpsertRouteRequest {
+  name: string;
+  waypoints: GeoJsonPoint[];
+  path: GeoJsonLineString;
+  corridorMeters: number;
+  distanceMeters?: number;
+  durationSeconds?: number;
+  isActive?: boolean;
+}
+
 export interface GeofenceDto {
   id: Uuid;
   name: string;
@@ -132,6 +153,10 @@ export interface TripDto {
   endedAt?: IsoDate;
   lastPositionAt?: IsoDate;
   notes?: string;
+}
+
+export interface TripDetailDto extends TripDto {
+  routeDetail: RouteDto;
 }
 
 export interface CreateTripRequest {
@@ -185,6 +210,40 @@ export interface DashboardSummaryDto {
   unitsDeviated: number;
   unitsNoSignal: number;
   openAlerts: number;
+}
+
+export interface TrackPointDto {
+  location: GeoJsonPoint;
+  capturedAt: IsoDate;
+  speedKmh?: number;
+  accuracyMeters: number;
+  insideCorridor?: boolean;
+}
+
+export interface TrackTripSummaryDto {
+  id: Uuid;
+  routeId: Uuid;
+  routeName: string;
+  startedAt?: IsoDate;
+  endedAt?: IsoDate;
+}
+
+export interface TrackEventDto {
+  type: 'TripStarted' | 'TripFinished' | 'Alert' | 'Stop' | string;
+  at: IsoDate;
+  location?: GeoJsonPoint;
+  alertId?: Uuid;
+  description: string;
+}
+
+export interface TrackDto {
+  unitId: Uuid;
+  from: IsoDate;
+  to: IsoDate;
+  path: GeoJsonLineString;
+  points: TrackPointDto[];
+  trips: TrackTripSummaryDto[];
+  events: TrackEventDto[];
 }
 
 export interface AlertDto {
