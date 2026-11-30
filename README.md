@@ -8,8 +8,8 @@ Desarrollado como **Proyecto Final — Unidad 6**.
 
 ## Enlaces de Despliegue
 
-- **Frontend (Vercel):** _Pendiente de publicación en primer release_
-- **Backend API (Render):** _Pendiente de publicación en primer release_
+- **Frontend (Vercel):** https://axiz-geo.vercel.app
+- **Backend API (Render):** https://axiz-geo-api.onrender.com *(Health check: https://axiz-geo-api.onrender.com/health)*
 
 ---
 
