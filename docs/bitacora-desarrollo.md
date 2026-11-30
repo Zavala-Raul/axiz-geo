@@ -268,3 +268,11 @@ Se implementó `IExceptionHandler` para traducir de forma uniforme las excepcion
 
 - **Enfoque de producto comercial**: Se depuraron todas las vistas, modales y etiquetas del frontend para presentar un vocabulario natural de operación logística y monitoreo de transporte, reservando los detalles de arquitectura e implementación interna (`C4`, `SignalR`, `/hubs/fleet`, `POST /api/telemetry/batch`, `SRID 4326`, `GeoJSON`, `Terra Draw`, `@turf/turf`, `.NET 10`, `driving-hgv`, `America/Matamoros` y nombres crudos de enumeraciones en inglés) exclusivamente para la documentación técnica y la exposición.
 - **Consistencia en estados y navegación**: Se estandarizaron los indicadores de estado de unidades (`En ruta`, `Detenida`, `Fuera de ruta`, `Sin señal`, `En patio`), alertas (`Nueva`, `En revisión`, `Resuelta`, `Falsa alarma`) y viajes (`Programado`, `En curso`, `Completado`, `Cancelado`), manteniendo intacta toda la funcionalidad e integración en tiempo real con el backend.
+
+
+---
+
+## Fase 17 — Estandarización Visual Corporativa Libre de Emojis (`feature/frontend-remove-emojis`)
+
+- **Sustitución integral de emojis por iconografía vectorial (`src/shared/components/Icons.tsx`)**: Se eliminaron la totalidad de emojis y pictogramas Unicode en los módulos, modales, selectores, tablas, notificaciones y marcadores cartográficos del frontend, reemplazándolos en la navegación lateral, encabezados, buscadores y alertas por iconos vectoriales SVG monocromáticos (`stroke="currentColor"`) alineados con la identidad corporativa de Axiz Geo.
+- **Indicadores geométricos accesibles en estados y mapa (`src/index.css`, `AxizMap.tsx`, `LiveStatusBadge.tsx`, `TripStatusBadge.tsx`)**: Para conservar la accesibilidad visual sin depender exclusivamente del color ni recurrir a emojis, las insignias de estado y los marcadores de flota sobre MapLibre combinan etiqueta textual explícita con indicadores geométricos diferenciados (`.status-dot`, `.status-dot--square`, `.status-dot--ring`).
