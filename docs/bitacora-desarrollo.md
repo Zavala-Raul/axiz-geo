@@ -276,3 +276,11 @@ Se implementó `IExceptionHandler` para traducir de forma uniforme las excepcion
 
 - **Sustitución integral de emojis por iconografía vectorial (`src/shared/components/Icons.tsx`)**: Se eliminaron la totalidad de emojis y pictogramas Unicode en los módulos, modales, selectores, tablas, notificaciones y marcadores cartográficos del frontend, reemplazándolos en la navegación lateral, encabezados, buscadores y alertas por iconos vectoriales SVG monocromáticos (`stroke="currentColor"`) alineados con la identidad corporativa de Axiz Geo.
 - **Indicadores geométricos accesibles en estados y mapa (`src/index.css`, `AxizMap.tsx`, `LiveStatusBadge.tsx`, `TripStatusBadge.tsx`)**: Para conservar la accesibilidad visual sin depender exclusivamente del color ni recurrir a emojis, las insignias de estado y los marcadores de flota sobre MapLibre combinan etiqueta textual explícita con indicadores geométricos diferenciados (`.status-dot`, `.status-dot--square`, `.status-dot--ring`).
+
+
+---
+
+## Fase 18 — Soporte de Despacho HTTPS Webhook para Alertas por Correo en Producción (`fix/backend-https-email-webhook`)
+
+- **Compatibilidad con restricciones de puertos SMTP en la nube (`EmailAlertNotificationChannel.cs`)**: Dado que las instancias gratuitas de Render filtran tráfico saliente en los puertos SMTP tradicionales (`25`, `465` y `587`), se extendió `EmailNotificationOptions` con `WebhookUrl` y `WebhookSecret` para despachar las plantillas HTML corporativas de alertas mediante `POST` HTTPS (`puerto 443`) utilizando `IHttpClientFactory`, manteniendo `SmtpClient` como respaldo para entornos locales o instancias dedicadas.
+- **Resolución flexible de destinatarios y pruebas unitarias (`RefreshTokenAndEmailTests.cs`)**: Se incorporó lectura tolerante tanto para arreglos indexados (`Notifications__Email__Recipients__0`) como para listas separadas por comas en variables de entorno, validado con pruebas automatizadas en `xUnit`.
