@@ -1,5 +1,11 @@
 import { useState } from 'react';
 import { ApiError } from '../../../shared/api/httpClient';
+import {
+  IconAlertCircle,
+  IconCheckCircle,
+  IconOperators,
+  IconSearch,
+} from '../../../shared/components/Icons';
 import type { OperatorDto } from '../../../shared/types/api';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { CreateOperatorModal, EditOperatorModal } from '../components/OperatorFormModals';
@@ -105,7 +111,7 @@ export function OperatorsCatalogPage() {
         <div className="section-header-card__top">
           <div>
             <div className="status-badge status-badge--navy">
-              <span aria-hidden="true">🪪</span>
+              <IconOperators size={14} />
               <span>Personal Operativo</span>
             </div>
             <h1 className="section-title">Operadores</h1>
@@ -123,12 +129,11 @@ export function OperatorsCatalogPage() {
                 setIsCreateOpen(true);
               }}
             >
-              <span aria-hidden="true">➕</span>
               <span>Nuevo Operador</span>
             </button>
           ) : (
             <div className="status-badge status-badge--sand" role="note">
-              <span aria-hidden="true">👁️</span>
+              <span className="status-dot status-dot--ring" aria-hidden="true" />
               <span>Solo consulta</span>
             </div>
           )}
@@ -136,7 +141,7 @@ export function OperatorsCatalogPage() {
 
         <div className="toolbar-row">
           <div className="search-input-wrap">
-            <span aria-hidden="true">🔍</span>
+            <IconSearch size={16} />
             <input
               type="search"
               placeholder="Buscar por nombre, licencia federal, teléfono o correo..."
@@ -170,7 +175,11 @@ export function OperatorsCatalogPage() {
           }`}
           role="status"
         >
-          <span aria-hidden="true">{bannerFeedback.kind === 'error' ? '⚠️' : '✅'}</span>
+          {bannerFeedback.kind === 'error' ? (
+            <IconAlertCircle size={18} />
+          ) : (
+            <IconCheckCircle size={18} />
+          )}
           <div>{bannerFeedback.text}</div>
         </div>
       )}
@@ -180,7 +189,7 @@ export function OperatorsCatalogPage() {
           <div className="empty-state">Cargando catálogo de operadores...</div>
         ) : operatorsQuery.isError ? (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>
               {operatorsQuery.error instanceof ApiError
                 ? operatorsQuery.error.message
@@ -221,12 +230,12 @@ export function OperatorsCatalogPage() {
                       <td>
                         {op.isActive ? (
                           <span className="status-badge status-badge--success">
-                            <span aria-hidden="true">🟢</span>
+                            <span className="status-dot" aria-hidden="true" />
                             <span>Activo</span>
                           </span>
                         ) : (
                           <span className="status-badge status-badge--neutral">
-                            <span aria-hidden="true">⚪</span>
+                            <span className="status-dot status-dot--ring" aria-hidden="true" />
                             <span>Inactivo</span>
                           </span>
                         )}
@@ -241,7 +250,6 @@ export function OperatorsCatalogPage() {
                               setEditingOperator(op);
                             }}
                           >
-                            <span aria-hidden="true">✏️</span>
                             <span>Editar</span>
                           </button>
                           {op.isActive && (
@@ -251,7 +259,6 @@ export function OperatorsCatalogPage() {
                               onClick={() => handleDeactivate(op)}
                               disabled={deactivateMutation.isPending}
                             >
-                              <span aria-hidden="true">🛑</span>
                               <span>Baja</span>
                             </button>
                           )}

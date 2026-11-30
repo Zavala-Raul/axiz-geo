@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../../../shared/api/httpClient';
+import { IconAlertCircle, IconCheckCircle } from '../../../shared/components/Icons';
 import { AxizMap } from '../../../shared/components/map/AxizMap';
 import type { AlertDto, LiveStatus, LiveUnitDto } from '../../../shared/types/api';
 import { formatMatamorosDateTime, formatRelativeTime } from '../../../shared/utils/date';
@@ -25,32 +26,32 @@ import { useLiveFleetStore, type RealtimeChannelStatus } from '../store/useLiveF
 type AlertTrayTab = 'open' | 'closed';
 
 function getChannelPillMeta(status: RealtimeChannelStatus): {
-  icon: string;
+  dotClass: string;
   label: string;
   className: string;
 } {
   switch (status) {
     case 'signalr-live':
       return {
-        icon: '🟢',
+        dotClass: 'status-dot',
         label: 'Actualización en vivo',
         className: 'status-badge--success',
       };
     case 'mock-polling':
       return {
-        icon: '🧪',
+        dotClass: 'status-dot',
         label: 'Modo demostración',
         className: 'status-badge--navy',
       };
     case 'polling-fallback':
       return {
-        icon: '🔄',
+        dotClass: 'status-dot status-dot--ring',
         label: 'Sincronización periódica',
         className: 'status-badge--warning',
       };
     case 'connecting':
       return {
-        icon: '⏳',
+        dotClass: 'status-dot status-dot--ring',
         label: 'Conectando...',
         className: 'status-badge--sand',
       };
@@ -181,7 +182,7 @@ export function LiveMonitorPage() {
       {toastAlert && (
         <div className="live-alert-toast" role="alert">
           <div className="live-alert-toast__body">
-            <span aria-hidden="true">🚨</span>
+            <IconAlertCircle size={18} />
             <div>
               <strong>Nueva Alerta en Vivo · {toastAlert.unit.economicNumber}:</strong>{' '}
               {toastAlert.message}
@@ -196,41 +197,41 @@ export function LiveMonitorPage() {
       {/* Barra Superior de KPIs Operativos (/api/dashboard/summary) */}
       <section className="kpi-strip" aria-label="Resumen operativo de flota">
         <div className="kpi-card">
-          <span className="kpi-card__label">🧭 Viajes Activos</span>
+          <span className="kpi-card__label">Viajes Activos</span>
           <strong className="kpi-card__value">{summary.activeTrips}</strong>
         </div>
         <div className="kpi-card kpi-card--ok">
-          <span className="kpi-card__label">🟢 Unidades En Ruta</span>
+          <span className="kpi-card__label">Unidades En Ruta</span>
           <strong className="kpi-card__value">{summary.unitsOnRoute}</strong>
         </div>
         <div className="kpi-card kpi-card--danger">
-          <span className="kpi-card__label">🚨 Fuera de Corredor</span>
+          <span className="kpi-card__label">Fuera de Corredor</span>
           <strong className="kpi-card__value">{summary.unitsDeviated}</strong>
         </div>
         <div className="kpi-card kpi-card--neutral">
-          <span className="kpi-card__label">📵 Sin Señal (&gt;3 min)</span>
+          <span className="kpi-card__label">Sin Señal (&gt;3 min)</span>
           <strong className="kpi-card__value">{summary.unitsNoSignal}</strong>
         </div>
         <div className="kpi-card kpi-card--warning">
-          <span className="kpi-card__label">🔔 Alertas Abiertas</span>
+          <span className="kpi-card__label">Alertas Abiertas</span>
           <strong className="kpi-card__value">{summary.openAlerts}</strong>
         </div>
       </section>
 
       <div className="monitor-status-bar">
         <div className={`status-badge ${channelMeta.className}`}>
-          <span aria-hidden="true">{channelMeta.icon}</span>
+          <span className={channelMeta.dotClass} aria-hidden="true" />
           <span>{channelMeta.label}</span>
         </div>
 
         <button type="button" className="btn btn--sm btn--secondary" onClick={() => void refreshNow()}>
-          🔄 Actualizar ahora
+          Actualizar ahora
         </button>
       </div>
 
       {syncError && (
         <div className="alert-banner alert-banner--error" role="alert">
-          <span aria-hidden="true">⚠️</span>
+          <IconAlertCircle size={18} />
           <div>{syncError}</div>
         </div>
       )}
@@ -242,7 +243,11 @@ export function LiveMonitorPage() {
           }`}
           role="status"
         >
-          <span aria-hidden="true">{bannerFeedback.kind === 'error' ? '⚠️' : '✅'}</span>
+          {bannerFeedback.kind === 'error' ? (
+            <IconAlertCircle size={18} />
+          ) : (
+            <IconCheckCircle size={18} />
+          )}
           <div>{bannerFeedback.text}</div>
         </div>
       )}
@@ -266,11 +271,11 @@ export function LiveMonitorPage() {
               aria-label="Filtrar por estado en vivo"
             >
               <option value="ALL">Todos los estados ({liveUnits.length})</option>
-              <option value="Deviated">🚨 Fuera de ruta</option>
-              <option value="OnRoute">🟢 En ruta</option>
-              <option value="Stopped">⏸️ Detenidas</option>
-              <option value="NoSignal">📵 Sin señal</option>
-              <option value="Idle">🅿️ En patio</option>
+              <option value="Deviated">Fuera de ruta</option>
+              <option value="OnRoute">En ruta</option>
+              <option value="Stopped">Detenidas</option>
+              <option value="NoSignal">Sin señal</option>
+              <option value="Idle">En patio</option>
             </select>
           </div>
 
@@ -298,15 +303,15 @@ export function LiveMonitorPage() {
                     </div>
 
                     <div className="monitor-unit-card__body">
-                      <div>👤 {unit.operatorName ?? 'Sin operador en viaje'}</div>
+                      <div>{unit.operatorName ?? 'Sin operador en viaje'}</div>
                       <div className={unit.liveStatus === 'Deviated' ? 'text-danger-strong' : ''}>
-                        🛣️ {unit.routeName ?? 'Base / Patio de Maniobras'}
+                        {unit.routeName ?? 'Base / Patio de Maniobras'}
                       </div>
                     </div>
 
                     <div className="monitor-unit-card__footer">
                       <span>Vel: {Math.round(unit.speedKmh ?? 0)} km/h</span>
-                      <span>📡 {formatRelativeTime(unit.capturedAt, nowTick)}</span>
+                      <span>Reporte: {formatRelativeTime(unit.capturedAt, nowTick)}</span>
                     </div>
                   </button>
                 );
@@ -351,7 +356,7 @@ export function LiveMonitorPage() {
                   className={`filter-pill ${alertTab === 'open' ? 'filter-pill--active' : ''}`}
                   onClick={() => setAlertTab('open')}
                 >
-                  🔴 Abiertas ({openAlerts.length})
+                  Abiertas ({openAlerts.length})
                 </button>
                 <button
                   type="button"
@@ -360,7 +365,7 @@ export function LiveMonitorPage() {
                   className={`filter-pill ${alertTab === 'closed' ? 'filter-pill--active' : ''}`}
                   onClick={() => setAlertTab('closed')}
                 >
-                  ✅ Atendidas ({closedAlerts.length})
+                  Atendidas ({closedAlerts.length})
                 </button>
               </div>
             </div>
@@ -388,7 +393,7 @@ export function LiveMonitorPage() {
                         <AlertStatusBadge status={alert.status} />
                         {alert.isHistorical && (
                           <span className="status-badge status-badge--neutral">
-                            🕒 Reporte diferido
+                            Reporte diferido
                           </span>
                         )}
                       </div>
@@ -429,7 +434,7 @@ export function LiveMonitorPage() {
                             ]);
                           }}
                         >
-                          🎯 Ubicar en Mapa
+                          Ubicar en Mapa
                         </button>
                       )}
 
@@ -440,7 +445,7 @@ export function LiveMonitorPage() {
                           disabled={isMutatingAlert}
                           onClick={() => void handleReviewAlert(alert)}
                         >
-                          👁️ Pasar a En Revisión
+                          Pasar a En Revisión
                         </button>
                       )}
 
@@ -455,7 +460,7 @@ export function LiveMonitorPage() {
                               setModalTarget({ alert, action: 'resolve' });
                             }}
                           >
-                            ✅ Validar / Resolver
+                            Validar / Resolver
                           </button>
                           <button
                             type="button"
@@ -466,7 +471,7 @@ export function LiveMonitorPage() {
                               setModalTarget({ alert, action: 'dismiss' });
                             }}
                           >
-                            🚫 Falsa Alarma
+                            Falsa Alarma
                           </button>
                         </>
                       )}

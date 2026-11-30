@@ -23,9 +23,7 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
     return (
       <div className="loading-screen" role="status" aria-live="polite">
         <div className="loading-card">
-          <span className="loading-spinner" aria-hidden="true">
-            ◎
-          </span>
+          <span className="loading-spinner-ring" aria-hidden="true" />
           <p>Verificando sesión...</p>
         </div>
       </div>
@@ -42,7 +40,7 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
       <div className="forbidden-box" role="alert">
         <div className="forbidden-card">
           <div className="status-badge status-badge--danger">
-            <span aria-hidden="true">🚫</span>
+            <span className="status-dot status-dot--square" aria-hidden="true" />
             <span>Acceso restringido</span>
           </div>
           <h2>No cuentas con permisos para ver esta sección</h2>
@@ -52,7 +50,6 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
           </p>
           <div className="forbidden-actions">
             <Link to={homeRoute} className="btn btn--primary">
-              <span aria-hidden="true">↩️</span>
               <span>Volver al inicio</span>
             </Link>
           </div>

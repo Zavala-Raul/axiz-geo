@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { IconAlertCircle, IconClose } from '../../../shared/components/Icons';
 import type { OperatorDto } from '../../../shared/types/api';
 import {
   createOperatorFormSchema,
@@ -76,13 +77,13 @@ export function CreateOperatorModal({
             disabled={isSubmitting}
             aria-label="Cerrar ventana"
           >
-            ✕
+            <IconClose size={16} />
           </button>
         </div>
 
         {serverError && (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>{serverError}</div>
           </div>
         )}
@@ -164,7 +165,6 @@ export function CreateOperatorModal({
               Cancelar
             </button>
             <button type="submit" className="btn btn--primary" disabled={isSubmitting}>
-              <span aria-hidden="true">{isSubmitting ? '⏳' : '🪪'}</span>
               <span>{isSubmitting ? 'Registrando...' : 'Crear Operador'}</span>
             </button>
           </div>
@@ -239,13 +239,13 @@ export function EditOperatorModal({
             disabled={isSubmitting}
             aria-label="Cerrar ventana"
           >
-            ✕
+            <IconClose size={16} />
           </button>
         </div>
 
         {serverError && (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>{serverError}</div>
           </div>
         )}
@@ -303,7 +303,6 @@ export function EditOperatorModal({
               Cancelar
             </button>
             <button type="submit" className="btn btn--primary" disabled={isSubmitting}>
-              <span aria-hidden="true">{isSubmitting ? '⏳' : '💾'}</span>
               <span>{isSubmitting ? 'Guardando...' : 'Guardar Cambios'}</span>
             </button>
           </div>

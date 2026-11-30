@@ -576,11 +576,18 @@ export function AxizMap({
       el.style.color = isSelected ? '#ffffff' : '#1f2937';
       el.title = `${unit.economicNumber} · ${meta.fullLabel}`;
 
-      const iconSpan = document.createElement('span');
-      iconSpan.textContent = meta.icon;
+      const dotSpan = document.createElement('span');
+      dotSpan.className = `fleet-marker-dot ${
+        meta.dotShape === 'square'
+          ? 'fleet-marker-dot--square'
+          : meta.dotShape === 'ring'
+            ? 'fleet-marker-dot--ring'
+            : ''
+      }`;
+      dotSpan.style.color = isSelected ? '#ffffff' : meta.markerColor;
       const textSpan = document.createElement('strong');
       textSpan.textContent = unit.economicNumber;
-      el.append(iconSpan, textSpan);
+      el.append(dotSpan, textSpan);
 
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -640,17 +647,17 @@ export function AxizMap({
           <span className="map-engine-pill">Mapa Operativo</span>
           {interactionMode === 'draw-circle' && (
             <span className="map-mode-hint">
-              ⭕ Haz clic en el centro y arrastra para definir el radio de la zona
+              Haz clic en el centro y arrastra para definir el radio de la zona
             </span>
           )}
           {interactionMode === 'draw-polygon' && (
             <span className="map-mode-hint">
-              ⬠ Haz clic en cada esquina y cierra en el punto inicial para completar la zona
+              Haz clic en cada esquina y cierra en el punto inicial para completar la zona
             </span>
           )}
           {interactionMode === 'pick-waypoints' && (
             <span className="map-mode-hint">
-              📍 Haz clic en el mapa para marcar origen, paradas intermedias y destino
+              Haz clic en el mapa para marcar origen, paradas intermedias y destino
             </span>
           )}
         </div>

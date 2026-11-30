@@ -10,6 +10,11 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../../../shared/api/httpClient';
+import {
+  IconAlertCircle,
+  IconCheckCircle,
+  IconSliders,
+} from '../../../shared/components/Icons';
 import { AxizMap } from '../../../shared/components/map/AxizMap';
 import type {
   LiveUnitDto,
@@ -196,7 +201,7 @@ export function SimulatorPage() {
         updateOfflineQueue(nextQueue);
         setFeedback({
           kind: 'success',
-          text: `📵 Sin cobertura: ${rawInputs.length} reporte(s) guardados localmente (${nextQueue.length} pendientes por enviar).`,
+          text: `Sin cobertura: ${rawInputs.length} reporte(s) guardados localmente (${nextQueue.length} pendientes por enviar).`,
         });
         return;
       }
@@ -222,8 +227,8 @@ export function SimulatorPage() {
           kind: response.alertsRaised > 0 ? 'error' : 'success',
           text:
             response.alertsRaised > 0
-              ? `🚨 Reporte procesado: ${response.accepted} ubicaciones registradas y ${response.alertsRaised} alerta(s) generadas.`
-              : `✅ Reporte enviado (${scenarioLabel}): ${response.accepted} ubicaciones registradas.`,
+              ? `Reporte procesado: ${response.accepted} ubicaciones registradas y ${response.alertsRaised} alerta(s) generadas.`
+              : `Reporte enviado (${scenarioLabel}): ${response.accepted} ubicaciones registradas.`,
         });
       } catch (err: unknown) {
         setFeedback({
@@ -305,7 +310,7 @@ export function SimulatorPage() {
 
       setFeedback({
         kind: 'success',
-        text: `📡 Conexión restablecida: se sincronizaron ${response.accepted} ubicaciones pendientes.`,
+        text: `Conexión restablecida: se sincronizaron ${response.accepted} ubicaciones pendientes.`,
       });
     } catch (err: unknown) {
       setFeedback({
@@ -338,7 +343,7 @@ export function SimulatorPage() {
       ]);
       setFeedback({
         kind: 'success',
-        text: `🔁 Reporte reenviado: ${response.accepted} nuevos registros, ${response.duplicates} duplicados descartados automáticamente.`,
+        text: `Reporte reenviado: ${response.accepted} nuevos registros, ${response.duplicates} duplicados descartados automáticamente.`,
       });
     } catch (err: unknown) {
       setFeedback({
@@ -397,7 +402,7 @@ export function SimulatorPage() {
         <div className="section-header-card__top">
           <div>
             <div className="status-badge status-badge--navy">
-              <span aria-hidden="true">🎛️</span>
+              <IconSliders size={14} />
               <span>Herramienta de Prueba</span>
             </div>
             <h1 className="section-title">Simulador de Ruta</h1>
@@ -412,7 +417,10 @@ export function SimulatorPage() {
               isOfflineMode ? 'status-badge--warning' : 'status-badge--success'
             }`}
           >
-            <span aria-hidden="true">{isOfflineMode ? '📵' : '📡'}</span>
+            <span
+              className={`status-dot ${isOfflineMode ? 'status-dot--ring' : ''}`}
+              aria-hidden="true"
+            />
             <span>
               {isOfflineMode
                 ? `Sin cobertura (${offlineQueue.length} pendientes)`
@@ -429,7 +437,11 @@ export function SimulatorPage() {
           }`}
           role="status"
         >
-          <span aria-hidden="true">{feedback.kind === 'error' ? '🚨' : '✅'}</span>
+          {feedback.kind === 'error' ? (
+            <IconAlertCircle size={18} />
+          ) : (
+            <IconCheckCircle size={18} />
+          )}
           <div>{feedback.text}</div>
         </div>
       )}
@@ -468,7 +480,7 @@ export function SimulatorPage() {
                 onClick={() => void handleStartSelectedTrip()}
                 disabled={startTripMutation.isPending}
               >
-                ▶️ Iniciar Viaje Ahora
+                Iniciar Viaje Ahora
               </button>
             </div>
           )}
@@ -500,7 +512,7 @@ export function SimulatorPage() {
                   disabled={isSending || tripDetail.status !== 'InProgress'}
                   onClick={() => void handleNormalStep()}
                 >
-                  🟢 Avanzar en ruta
+                  Avanzar en ruta
                 </button>
 
                 <button
@@ -511,7 +523,7 @@ export function SimulatorPage() {
                   disabled={tripDetail.status !== 'InProgress'}
                   onClick={() => setIsAutoAdvancing((v) => !v)}
                 >
-                  {isAutoAdvancing ? '⏹ Detener avance automático' : '▶️ Avance automático (cada 3 s)'}
+                  {isAutoAdvancing ? 'Detener avance automático' : 'Avance automático (cada 3 s)'}
                 </button>
 
                 <button
@@ -520,7 +532,7 @@ export function SimulatorPage() {
                   disabled={isSending || tripDetail.status !== 'InProgress'}
                   onClick={() => void handleSimulateDeviation()}
                 >
-                  🚨 Simular desvío de ruta
+                  Simular desvío de ruta
                 </button>
               </div>
 
@@ -533,7 +545,7 @@ export function SimulatorPage() {
                     checked={isOfflineMode}
                     onChange={(e) => setIsOfflineMode(e.target.checked)}
                   />
-                  <span>📵 Simular zona sin cobertura (guardar pendientes)</span>
+                  <span>Simular zona sin cobertura (guardar pendientes)</span>
                 </label>
 
                 <button
@@ -542,7 +554,7 @@ export function SimulatorPage() {
                   disabled={isSending || offlineQueue.length === 0}
                   onClick={() => void handleFlushOfflineQueue()}
                 >
-                  📡 Reconectar y enviar pendientes ({offlineQueue.length})
+                  Reconectar y enviar pendientes ({offlineQueue.length})
                 </button>
 
                 <button
@@ -551,7 +563,7 @@ export function SimulatorPage() {
                   disabled={isSending || !lastSentBatch}
                   onClick={() => void handleReplayLastBatchForIdempotency()}
                 >
-                  🔁 Reenviar último reporte
+                  Reenviar último reporte
                 </button>
               </div>
             </>
@@ -612,7 +624,8 @@ export function SimulatorPage() {
                         <td>{log.sentCount}</td>
                         <td>
                           <span className="status-badge status-badge--success">
-                            ✔ {log.response.accepted}
+                            <span className="status-dot" aria-hidden="true" />
+                            <span>{log.response.accepted}</span>
                           </span>
                         </td>
                         <td>
@@ -623,7 +636,8 @@ export function SimulatorPage() {
                         <td>
                           {log.response.alertsRaised > 0 ? (
                             <span className="status-badge status-badge--danger">
-                              🚨 {log.response.alertsRaised} alerta(s)
+                              <span className="status-dot status-dot--square" aria-hidden="true" />
+                              <span>{log.response.alertsRaised} alerta(s)</span>
                             </span>
                           ) : (
                             <span className="status-badge status-badge--sand">0</span>

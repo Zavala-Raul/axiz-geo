@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { IconAlertCircle, IconClose } from '../../../shared/components/Icons';
 import type { AlertDto } from '../../../shared/types/api';
 import {
   OPERATIONAL_LIMITS,
@@ -77,13 +78,13 @@ export function AlertResolutionModal({
             disabled={isSubmitting}
             aria-label="Cerrar ventana"
           >
-            ✕
+            <IconClose size={16} />
           </button>
         </div>
 
         {(validationError || serverError) && (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>{validationError ?? serverError}</div>
           </div>
         )}
@@ -113,7 +114,6 @@ export function AlertResolutionModal({
               Cancelar
             </button>
             <button type="submit" className="btn btn--primary" disabled={isSubmitting}>
-              <span aria-hidden="true">{isDismiss ? '🚫' : '✅'}</span>
               <span>
                 {isSubmitting
                   ? 'Registrando...'

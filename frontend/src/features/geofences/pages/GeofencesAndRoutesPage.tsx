@@ -1,6 +1,11 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { ApiError } from '../../../shared/api/httpClient';
 import {
+  IconAlertCircle,
+  IconCheckCircle,
+  IconMap,
+} from '../../../shared/components/Icons';
+import {
   AxizMap,
   type DraftGeofencePreview,
   type DraftRoutePreview,
@@ -131,7 +136,7 @@ export function GeofencesAndRoutesPage() {
           <div className="section-header-card__top">
             <div>
               <div className="status-badge status-badge--navy">
-                <span aria-hidden="true">🗺️</span>
+                <IconMap size={14} />
                 <span>Ruta Asignada</span>
               </div>
               <h1 className="section-title">Mi Ruta Autorizada</h1>
@@ -147,14 +152,14 @@ export function GeofencesAndRoutesPage() {
             <h3>{operatorRoute.name}</h3>
             <div className="route-metrics-row">
               <span>
-                📏 Distancia: <strong>{(operatorRoute.distanceMeters / 1000).toFixed(2)} km</strong>
+                Distancia: <strong>{(operatorRoute.distanceMeters / 1000).toFixed(2)} km</strong>
               </span>
               <span>
-                ⏱️ Duración est.:{' '}
+                Duración est.:{' '}
                 <strong>{Math.round(operatorRoute.durationSeconds / 60)} min</strong>
               </span>
               <span>
-                🛡️ Margen autorizado: <strong>±{operatorRoute.corridorMeters} m</strong>
+                Margen autorizado: <strong>±{operatorRoute.corridorMeters} m</strong>
               </span>
             </div>
           </div>
@@ -415,7 +420,11 @@ export function GeofencesAndRoutesPage() {
           }`}
           role="status"
         >
-          <span aria-hidden="true">{feedback.kind === 'error' ? '⚠️' : '✅'}</span>
+          {feedback.kind === 'error' ? (
+            <IconAlertCircle size={18} />
+          ) : (
+            <IconCheckCircle size={18} />
+          )}
           <div>{feedback.text}</div>
         </div>
       )}
@@ -431,7 +440,7 @@ export function GeofencesAndRoutesPage() {
               className={`geo-tab-btn ${activeTab === 'geofences' ? 'geo-tab-btn--active' : ''}`}
               onClick={() => handleTabChange('geofences')}
             >
-              🛡️ Geocercas ({activeGeofences.length})
+              Geocercas ({activeGeofences.length})
             </button>
             <button
               type="button"
@@ -440,7 +449,7 @@ export function GeofencesAndRoutesPage() {
               className={`geo-tab-btn ${activeTab === 'routes' ? 'geo-tab-btn--active' : ''}`}
               onClick={() => handleTabChange('routes')}
             >
-              🛣️ Rutas ({activeRoutes.length})
+              Rutas ({activeRoutes.length})
             </button>
           </div>
 
@@ -463,7 +472,7 @@ export function GeofencesAndRoutesPage() {
                     }`}
                     onClick={handleStartDrawCircle}
                   >
-                    ⭕ Círculo
+                    Círculo
                   </button>
                   <button
                     type="button"
@@ -472,7 +481,7 @@ export function GeofencesAndRoutesPage() {
                     }`}
                     onClick={handleStartDrawPolygon}
                   >
-                    ⬠ Polígono
+                    Polígono
                   </button>
                   <button
                     type="button"
@@ -480,19 +489,19 @@ export function GeofencesAndRoutesPage() {
                     onClick={handleUseCenterPoint}
                     title="Colocar círculo inicial en el centro de Nuevo Laredo"
                   >
-                    📍 Punto base
+                    Punto base
                   </button>
                 </div>
 
                 {drawnCircleCenter && geoType === 'Circle' && (
                   <div className="geometry-ready-pill">
-                    ✅ Centro seleccionado ({drawnCircleCenter.coordinates[1]},{' '}
+                    Centro seleccionado ({drawnCircleCenter.coordinates[1]},{' '}
                     {drawnCircleCenter.coordinates[0]})
                   </div>
                 )}
                 {drawnPolygon && geoType === 'Polygon' && (
                   <div className="geometry-ready-pill">
-                    ✅ Zona cerrada ({(drawnPolygon.coordinates[0]?.length ?? 1) - 1} esquinas)
+                    Zona cerrada ({(drawnPolygon.coordinates[0]?.length ?? 1) - 1} esquinas)
                   </div>
                 )}
               </div>
@@ -515,8 +524,8 @@ export function GeofencesAndRoutesPage() {
                   value={geoKind}
                   onChange={(e) => setGeoKind(e.target.value as GeofenceKind)}
                 >
-                  <option value="Allowed">🟢 Zona permitida</option>
-                  <option value="Restricted">🚨 Zona restringida</option>
+                  <option value="Allowed">Zona permitida</option>
+                  <option value="Restricted">Zona restringida</option>
                 </select>
               </div>
 
@@ -547,7 +556,6 @@ export function GeofencesAndRoutesPage() {
                   className="btn btn--primary"
                   disabled={createGeofenceMutation.isPending}
                 >
-                  <span aria-hidden="true">💾</span>
                   <span>
                     {createGeofenceMutation.isPending ? 'Guardando...' : 'Guardar Geocerca'}
                   </span>
@@ -578,7 +586,7 @@ export function GeofencesAndRoutesPage() {
                     }`}
                     onClick={() => setInteractionMode('pick-waypoints')}
                   >
-                    📍 Marcar en mapa
+                    Marcar en mapa
                   </button>
                   <button
                     type="button"
@@ -590,7 +598,7 @@ export function GeofencesAndRoutesPage() {
                       setPreviewMetrics(null);
                     }}
                   >
-                    ↩ Deshacer
+                    Deshacer
                   </button>
                   <button
                     type="button"
@@ -605,7 +613,7 @@ export function GeofencesAndRoutesPage() {
                     }}
                     title="Cargar origen Puente III y destino Parque Oradel de ejemplo"
                   >
-                    ⚡ Ruta ejemplo
+                    Ruta ejemplo
                   </button>
                 </div>
 
@@ -632,7 +640,6 @@ export function GeofencesAndRoutesPage() {
                   disabled={waypoints.length < 2 || previewRouteMutation.isPending}
                   onClick={handlePreviewHgvRoute}
                 >
-                  <span aria-hidden="true">🧮</span>
                   <span>
                     {previewRouteMutation.isPending
                       ? 'Calculando ruta...'
@@ -642,7 +649,7 @@ export function GeofencesAndRoutesPage() {
 
                 {previewMetrics && (
                   <div className="geometry-ready-pill">
-                    ✅ Ruta lista: {(previewMetrics.distanceMeters / 1000).toFixed(2)} km · ~
+                    Ruta lista: {(previewMetrics.distanceMeters / 1000).toFixed(2)} km · ~
                     {Math.max(1, Math.round(previewMetrics.durationSeconds / 60))} min
                   </div>
                 )}
@@ -684,7 +691,6 @@ export function GeofencesAndRoutesPage() {
                   className="btn btn--primary"
                   disabled={createRouteMutation.isPending || !previewPath}
                 >
-                  <span aria-hidden="true">💾</span>
                   <span>
                     {createRouteMutation.isPending ? 'Guardando...' : 'Guardar Ruta'}
                   </span>
@@ -756,16 +762,16 @@ export function GeofencesAndRoutesPage() {
                           <td>
                             <strong>{g.name}</strong>
                           </td>
-                          <td>{g.type === 'Circle' ? '⭕ Círculo' : '⬠ Polígono'}</td>
+                          <td>{g.type === 'Circle' ? 'Círculo' : 'Polígono'}</td>
                           <td>
                             {g.kind === 'Restricted' ? (
                               <span className="status-badge status-badge--danger">
-                                <span aria-hidden="true">🚨</span>
+                                <span className="status-dot status-dot--square" aria-hidden="true" />
                                 <span>Restringida</span>
                               </span>
                             ) : (
                               <span className="status-badge status-badge--success">
-                                <span aria-hidden="true">🟢</span>
+                                <span className="status-dot" aria-hidden="true" />
                                 <span>Permitida</span>
                               </span>
                             )}
@@ -777,7 +783,7 @@ export function GeofencesAndRoutesPage() {
                               className="btn btn--sm btn--secondary"
                               onClick={() => handleFocusGeofence(g)}
                             >
-                              🎯 Enfocar
+                              Enfocar
                             </button>
                             <button
                               type="button"
@@ -785,7 +791,7 @@ export function GeofencesAndRoutesPage() {
                               onClick={() => handleDeactivateGeofence(g)}
                               disabled={deactivateGeofenceMutation.isPending}
                             >
-                              🛑 Baja
+                              Baja
                             </button>
                           </td>
                         </tr>
@@ -825,7 +831,7 @@ export function GeofencesAndRoutesPage() {
                             className="btn btn--sm btn--secondary"
                             onClick={() => handleFocusRoute(r)}
                           >
-                            🎯 Enfocar
+                            Enfocar
                           </button>
                           <button
                             type="button"
@@ -833,7 +839,7 @@ export function GeofencesAndRoutesPage() {
                             onClick={() => handleDeactivateRoute(r)}
                             disabled={deactivateRouteMutation.isPending}
                           >
-                            🛑 Baja
+                            Baja
                           </button>
                         </td>
                       </tr>

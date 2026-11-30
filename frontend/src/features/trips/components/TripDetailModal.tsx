@@ -1,3 +1,4 @@
+import { IconAlertCircle, IconClose } from '../../../shared/components/Icons';
 import type { Uuid } from '../../../shared/types/api';
 import { formatMatamorosDateTime, formatRelativeTime } from '../../../shared/utils/date';
 import { useTripDetailQuery } from '../hooks/useTrips';
@@ -36,7 +37,7 @@ export function TripDetailModal({ tripId, onClose }: TripDetailModalProps) {
             onClick={onClose}
             aria-label="Cerrar detalle"
           >
-            ✕
+            <IconClose size={16} />
           </button>
         </div>
 
@@ -44,7 +45,7 @@ export function TripDetailModal({ tripId, onClose }: TripDetailModalProps) {
           <div className="empty-state">Cargando información detallada del viaje...</div>
         ) : detailQuery.isError || !trip ? (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>No fue posible cargar el detalle del viaje seleccionado.</div>
           </div>
         ) : (
@@ -91,15 +92,15 @@ export function TripDetailModal({ tripId, onClose }: TripDetailModalProps) {
               <h3>Ruta autorizada: {trip.routeDetail.name}</h3>
               <div className="route-metrics-row">
                 <span>
-                  📏 Distancia:{' '}
+                  Distancia:{' '}
                   <strong>{(trip.routeDetail.distanceMeters / 1000).toFixed(2)} km</strong>
                 </span>
                 <span>
-                  ⏱️ Duración est.:{' '}
+                  Duración est.:{' '}
                   <strong>{Math.round(trip.routeDetail.durationSeconds / 60)} min</strong>
                 </span>
                 <span>
-                  🛡️ Margen permitido: <strong>±{trip.routeDetail.corridorMeters} m</strong>
+                  Margen permitido: <strong>±{trip.routeDetail.corridorMeters} m</strong>
                 </span>
               </div>
             </div>

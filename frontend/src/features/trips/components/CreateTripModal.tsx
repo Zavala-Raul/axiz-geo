@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { IconAlertCircle, IconClose } from '../../../shared/components/Icons';
 import type { OperatorDto, RouteDto, UnitDto } from '../../../shared/types/api';
 import { createTripFormSchema, type CreateTripFormValues } from '../schemas/tripSchemas';
 
@@ -84,13 +85,13 @@ export function CreateTripModal({
             disabled={isSubmitting}
             aria-label="Cerrar ventana"
           >
-            ✕
+            <IconClose size={16} />
           </button>
         </div>
 
         {serverError && (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>{serverError}</div>
           </div>
         )}
@@ -174,7 +175,6 @@ export function CreateTripModal({
               Cancelar
             </button>
             <button type="submit" className="btn btn--primary" disabled={isSubmitting}>
-              <span aria-hidden="true">{isSubmitting ? '⏳' : '🧭'}</span>
               <span>{isSubmitting ? 'Programando...' : 'Programar Viaje'}</span>
             </button>
           </div>
