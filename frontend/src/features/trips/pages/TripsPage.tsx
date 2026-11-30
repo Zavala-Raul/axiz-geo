@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../../../shared/api/httpClient';
+import {
+  IconAlertCircle,
+  IconCheckCircle,
+  IconRoute,
+  IconTruck,
+} from '../../../shared/components/Icons';
 import type { TripDto, TripStatus, Uuid } from '../../../shared/types/api';
 import {
   formatMatamorosDateTime,
@@ -158,7 +164,7 @@ export function TripsPage() {
           <div className="section-header-card__top">
             <div>
               <div className="status-badge status-badge--navy">
-                <span aria-hidden="true">🚛</span>
+                <IconTruck size={14} />
                 <span>Operador en Turno</span>
               </div>
               <h1 className="section-title">Mis Viajes Asignados</h1>
@@ -176,7 +182,11 @@ export function TripsPage() {
             }`}
             role="status"
           >
-            <span aria-hidden="true">{feedback.kind === 'error' ? '⚠️' : '✅'}</span>
+            {feedback.kind === 'error' ? (
+              <IconAlertCircle size={18} />
+            ) : (
+              <IconCheckCircle size={18} />
+            )}
             <div>{feedback.text}</div>
           </div>
         )}
@@ -187,7 +197,7 @@ export function TripsPage() {
           </div>
         ) : myTripsQuery.isError ? (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>
               {myTripsQuery.error instanceof ApiError
                 ? myTripsQuery.error.message
@@ -246,7 +256,6 @@ export function TripsPage() {
                     className="btn btn--secondary"
                     onClick={() => setSelectedTripId(trip.id)}
                   >
-                    <span aria-hidden="true">🗺️</span>
                     <span>Ver Corredor</span>
                   </button>
 
@@ -257,7 +266,6 @@ export function TripsPage() {
                       disabled={isMutatingLifecycle}
                       onClick={() => handleStartTrip(trip)}
                     >
-                      <span aria-hidden="true">▶️</span>
                       <span>Iniciar Viaje</span>
                     </button>
                   )}
@@ -265,7 +273,6 @@ export function TripsPage() {
                   {trip.status === 'InProgress' && (
                     <>
                       <Link to="/simulador" className="btn btn--secondary">
-                        <span aria-hidden="true">🎛️</span>
                         <span>Simulador de Ruta</span>
                       </Link>
                       <button
@@ -274,7 +281,6 @@ export function TripsPage() {
                         disabled={isMutatingLifecycle}
                         onClick={() => handleFinishTrip(trip)}
                       >
-                        <span aria-hidden="true">🏁</span>
                         <span>Finalizar Viaje</span>
                       </button>
                     </>
@@ -300,7 +306,7 @@ export function TripsPage() {
         <div className="section-header-card__top">
           <div>
             <div className="status-badge status-badge--navy">
-              <span aria-hidden="true">🧭</span>
+              <IconRoute size={14} />
               <span>Programación y Seguimiento</span>
             </div>
             <h1 className="section-title">Viajes</h1>
@@ -317,7 +323,6 @@ export function TripsPage() {
               setIsCreateOpen(true);
             }}
           >
-            <span aria-hidden="true">➕</span>
             <span>Programar Viaje</span>
           </button>
         </div>
@@ -349,7 +354,11 @@ export function TripsPage() {
           }`}
           role="status"
         >
-          <span aria-hidden="true">{feedback.kind === 'error' ? '⚠️' : '✅'}</span>
+          {feedback.kind === 'error' ? (
+            <IconAlertCircle size={18} />
+          ) : (
+            <IconCheckCircle size={18} />
+          )}
           <div>{feedback.text}</div>
         </div>
       )}
@@ -359,7 +368,7 @@ export function TripsPage() {
           <div className="empty-state">Cargando programación de viajes...</div>
         ) : tripsQuery.isError ? (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>
               {tripsQuery.error instanceof ApiError
                 ? tripsQuery.error.message

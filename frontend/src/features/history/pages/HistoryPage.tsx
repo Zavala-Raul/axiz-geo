@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../../../shared/api/httpClient';
+import { IconAlertCircle, IconClock } from '../../../shared/components/Icons';
 import { AxizMap } from '../../../shared/components/map/AxizMap';
 import { formatMatamorosDateTime, toUtcIsoString } from '../../../shared/utils/date';
 import { computeGeometryBounds } from '../../../shared/utils/geoJsonBuilders';
@@ -15,18 +16,26 @@ const PRESET_OPTIONS: { hours: HoursPreset; label: string }[] = [
   { hours: 24, label: 'Últimas 24 h' },
 ];
 
-function getEventIconAndBadge(type: string): { icon: string; label: string; className: string } {
+function getEventBadgeMeta(type: string): { dotClass: string; label: string; className: string } {
   switch (type) {
     case 'TripStarted':
-      return { icon: '▶️', label: 'Inicio de Viaje', className: 'status-badge--navy' };
+      return { dotClass: 'status-dot', label: 'Inicio de Viaje', className: 'status-badge--navy' };
     case 'TripFinished':
-      return { icon: '🏁', label: 'Fin de Viaje', className: 'status-badge--success' };
+      return { dotClass: 'status-dot', label: 'Fin de Viaje', className: 'status-badge--success' };
     case 'Alert':
-      return { icon: '🚨', label: 'Alerta Registrada', className: 'status-badge--danger' };
+      return {
+        dotClass: 'status-dot status-dot--square',
+        label: 'Alerta Registrada',
+        className: 'status-badge--danger',
+      };
     case 'Stop':
-      return { icon: '⏸️', label: 'Parada Prolongada', className: 'status-badge--warning' };
+      return {
+        dotClass: 'status-dot status-dot--ring',
+        label: 'Parada Prolongada',
+        className: 'status-badge--warning',
+      };
     default:
-      return { icon: '📌', label: type, className: 'status-badge--neutral' };
+      return { dotClass: 'status-dot', label: type, className: 'status-badge--neutral' };
   }
 }
 
@@ -79,7 +88,7 @@ export function HistoryPage() {
         <div className="section-header-card__top">
           <div>
             <div className="status-badge status-badge--navy">
-              <span aria-hidden="true">🕒</span>
+              <IconClock size={14} />
               <span>Consulta de Recorridos</span>
             </div>
             <h1 className="section-title">Historial de Rutas</h1>
@@ -94,7 +103,7 @@ export function HistoryPage() {
             className="btn btn--secondary"
             onClick={() => setAnchorMs(Date.now())}
           >
-            🔄 Actualizar
+            Actualizar
           </button>
         </div>
 
@@ -139,30 +148,30 @@ export function HistoryPage() {
       {/* KPIs del periodo */}
       <section className="kpi-strip">
         <div className="kpi-card">
-          <span className="kpi-card__label">📍 Registros GPS</span>
+          <span className="kpi-card__label">Registros GPS</span>
           <strong className="kpi-card__value">{points.length}</strong>
         </div>
         <div className="kpi-card kpi-card--ok">
-          <span className="kpi-card__label">🟢 En Ruta</span>
+          <span className="kpi-card__label">En Ruta</span>
           <strong className="kpi-card__value">{insideCount}</strong>
         </div>
         <div className="kpi-card kpi-card--danger">
-          <span className="kpi-card__label">🚨 Fuera de Ruta</span>
+          <span className="kpi-card__label">Fuera de Ruta</span>
           <strong className="kpi-card__value">{deviatedCount}</strong>
         </div>
         <div className="kpi-card">
-          <span className="kpi-card__label">⚡ Velocidad Máxima</span>
+          <span className="kpi-card__label">Velocidad Máxima</span>
           <strong className="kpi-card__value">{maxSpeed} km/h</strong>
         </div>
         <div className="kpi-card kpi-card--warning">
-          <span className="kpi-card__label">📋 Eventos</span>
+          <span className="kpi-card__label">Eventos</span>
           <strong className="kpi-card__value">{track?.events.length ?? 0}</strong>
         </div>
       </section>
 
       {trackQuery.isError && (
         <div className="alert-banner alert-banner--error" role="alert">
-          <span aria-hidden="true">⚠️</span>
+          <IconAlertCircle size={18} />
           <div>
             {trackQuery.error instanceof ApiError
               ? trackQuery.error.message
@@ -221,12 +230,12 @@ export function HistoryPage() {
                         <td>
                           {pt.insideCorridor === false ? (
                             <span className="status-badge status-badge--danger">
-                              <span aria-hidden="true">🚨</span>
+                              <span className="status-dot status-dot--square" aria-hidden="true" />
                               <span>Fuera de ruta</span>
                             </span>
                           ) : (
                             <span className="status-badge status-badge--success">
-                              <span aria-hidden="true">🟢</span>
+                              <span className="status-dot" aria-hidden="true" />
                               <span>En ruta</span>
                             </span>
                           )}
@@ -242,7 +251,7 @@ export function HistoryPage() {
                               ])
                             }
                           >
-                            🎯 Ver
+                            Ver
                           </button>
                         </td>
                       </tr>
@@ -268,12 +277,12 @@ export function HistoryPage() {
           ) : (
             <div className="timeline-list">
               {track?.events.map((ev, idx) => {
-                const badge = getEventIconAndBadge(ev.type);
+                const badge = getEventBadgeMeta(ev.type);
                 return (
                   <div key={`${ev.at}-${idx}`} className="timeline-item">
                     <div className="timeline-item__top">
                       <span className={`status-badge ${badge.className}`}>
-                        <span aria-hidden="true">{badge.icon}</span>
+                        <span className={badge.dotClass} aria-hidden="true" />
                         <span>{badge.label}</span>
                       </span>
                       <span className="timeline-item__time">{formatMatamorosDateTime(ev.at)}</span>
@@ -290,7 +299,7 @@ export function HistoryPage() {
                           ])
                         }
                       >
-                        🎯 Enfocar punto
+                        Enfocar punto
                       </button>
                     )}
                   </div>

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { IconAlertCircle, IconClose } from '../../../shared/components/Icons';
 import type { UnitDto } from '../../../shared/types/api';
 import { unitFormSchema, type UnitFormValues } from '../schemas/catalogSchemas';
 
@@ -90,13 +91,13 @@ export function UnitFormModal({
             disabled={isSubmitting}
             aria-label="Cerrar ventana"
           >
-            ✕
+            <IconClose size={16} />
           </button>
         </div>
 
         {serverError && (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>{serverError}</div>
           </div>
         )}
@@ -218,7 +219,6 @@ export function UnitFormModal({
               Cancelar
             </button>
             <button type="submit" className="btn btn--primary" disabled={isSubmitting}>
-              <span aria-hidden="true">{isSubmitting ? '⏳' : '💾'}</span>
               <span>{isSubmitting ? 'Guardando...' : 'Guardar Unidad'}</span>
             </button>
           </div>

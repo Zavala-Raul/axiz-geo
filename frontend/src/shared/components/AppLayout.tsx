@@ -1,14 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { API_ORIGIN, USE_MOCKS } from '../api/httpClient';
 import type { Role } from '../types/api';
 import { formatMatamorosTime } from '../utils/date';
+import {
+  IconClock,
+  IconLogOut,
+  IconMap,
+  IconMapPin,
+  IconOperators,
+  IconRadar,
+  IconRoute,
+  IconShield,
+  IconSliders,
+  IconTruck,
+} from './Icons';
 
 interface NavItem {
   to: string;
   label: string;
-  icon: string;
+  icon: ReactNode;
   section: 'operacion' | 'catalogos' | 'herramientas';
   roles: Role[];
 }
@@ -17,62 +29,74 @@ const NAV_ITEMS: NavItem[] = [
   {
     to: '/monitor',
     label: 'Monitoreo',
-    icon: '📡',
+    icon: <IconRadar size={17} />,
     section: 'operacion',
     roles: ['Admin', 'Monitor'],
   },
   {
     to: '/geocercas',
     label: 'Rutas y Geocercas',
-    icon: '🗺️',
+    icon: <IconMap size={17} />,
     section: 'operacion',
     roles: ['Admin', 'Monitor', 'Operator'],
   },
   {
     to: '/viajes',
     label: 'Viajes',
-    icon: '🧭',
+    icon: <IconRoute size={17} />,
     section: 'operacion',
     roles: ['Admin', 'Monitor', 'Operator'],
   },
   {
     to: '/historial',
     label: 'Historial',
-    icon: '🕒',
+    icon: <IconClock size={17} />,
     section: 'operacion',
     roles: ['Admin', 'Monitor'],
   },
   {
     to: '/catalogos/unidades',
     label: 'Unidades',
-    icon: '🚛',
+    icon: <IconTruck size={17} />,
     section: 'catalogos',
     roles: ['Admin', 'Monitor'],
   },
   {
     to: '/catalogos/operadores',
     label: 'Operadores',
-    icon: '🪪',
+    icon: <IconOperators size={17} />,
     section: 'catalogos',
     roles: ['Admin', 'Monitor'],
   },
   {
     to: '/simulador',
     label: 'Simulador de Ruta',
-    icon: '🎛️',
+    icon: <IconSliders size={17} />,
     section: 'herramientas',
     roles: ['Admin', 'Operator'],
   },
 ];
 
-function getRoleMeta(role: Role): { icon: string; label: string; className: string } {
+function getRoleMeta(role: Role): { icon: ReactNode; label: string; className: string } {
   switch (role) {
     case 'Admin':
-      return { icon: '🛡️', label: 'Administrador', className: 'role-chip--admin' };
+      return {
+        icon: <IconShield size={13} />,
+        label: 'Administrador',
+        className: 'role-chip--admin',
+      };
     case 'Monitor':
-      return { icon: '📡', label: 'Monitoreo', className: 'role-chip--monitor' };
+      return {
+        icon: <IconRadar size={13} />,
+        label: 'Monitoreo',
+        className: 'role-chip--monitor',
+      };
     case 'Operator':
-      return { icon: '🚛', label: 'Operador', className: 'role-chip--operator' };
+      return {
+        icon: <IconTruck size={13} />,
+        label: 'Operador',
+        className: 'role-chip--operator',
+      };
   }
 }
 
@@ -216,7 +240,7 @@ export function AppLayout() {
           <div className="sidebar__user-card">
             <div className="sidebar__user-header">
               <span className={`role-chip ${roleMeta.className}`}>
-                <span aria-hidden="true">{roleMeta.icon}</span>
+                {roleMeta.icon}
                 <span>{roleMeta.label}</span>
               </span>
             </div>
@@ -225,7 +249,7 @@ export function AppLayout() {
           </div>
 
           <button type="button" onClick={handleLogout} className="btn btn--logout">
-            <span aria-hidden="true">🚪</span>
+            <IconLogOut size={15} />
             <span>Cerrar sesión</span>
           </button>
         </div>
@@ -235,14 +259,14 @@ export function AppLayout() {
         <header className="topbar">
           <div className="topbar__left">
             <span className="topbar__region-badge">
-              <span aria-hidden="true">📍</span>
+              <IconMapPin size={16} />
               <span>Nuevo Laredo, Tamaulipas</span>
             </span>
           </div>
 
           <div className="topbar__right">
             <div className="status-badge status-badge--neutral" title="Hora local Nuevo Laredo">
-              <span aria-hidden="true">🕒</span>
+              <IconClock size={14} />
               <span>{localClock}</span>
             </div>
 
@@ -252,7 +276,10 @@ export function AppLayout() {
               }`}
               role="status"
             >
-              <span aria-hidden="true">{apiHealth.ok ? '🟢' : '🟠'}</span>
+              <span
+                className={`status-dot ${apiHealth.ok ? '' : 'status-dot--ring'}`}
+                aria-hidden="true"
+              />
               <span>{apiHealth.label}</span>
             </div>
           </div>

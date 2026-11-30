@@ -1,4 +1,13 @@
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import {
+  IconAlertCircle,
+  IconBell,
+  IconMapPin,
+  IconRadar,
+  IconRoute,
+  IconShield,
+  IconTruck,
+} from '../../../shared/components/Icons';
 import type { Role } from '../../../shared/types/api';
 import type { DemoAccountOption } from '../types';
 
@@ -15,14 +24,14 @@ export interface LoginFormProps {
   onSelectDemoAccount: (account: DemoAccountOption) => void;
 }
 
-function getRoleIcon(role: Role): string {
+function getRoleIcon(role: Role): ReactNode {
   switch (role) {
     case 'Admin':
-      return '🛡️';
+      return <IconShield size={13} />;
     case 'Monitor':
-      return '📡';
+      return <IconRadar size={13} />;
     case 'Operator':
-      return '🚛';
+      return <IconTruck size={13} />;
   }
 }
 
@@ -64,21 +73,21 @@ export function LoginForm({
 
           <ul className="brand-highlights">
             <li>
-              <span aria-hidden="true">📍</span>
+              <IconMapPin size={18} />
               <span>
                 <strong>Rutas autorizadas:</strong> Supervisión continua sobre corredores de carga
                 pesada y patios logísticos.
               </span>
             </li>
             <li>
-              <span aria-hidden="true">🔔</span>
+              <IconBell size={18} />
               <span>
                 <strong>Alertas oportunas:</strong> Detección inmediata de desvíos, ingreso a zonas
                 restringidas y pérdida de contacto.
               </span>
             </li>
             <li>
-              <span aria-hidden="true">🧭</span>
+              <IconRoute size={18} />
               <span>
                 <strong>Operación coordinada:</strong> Vistas dedicadas para administración,
                 personal de monitoreo y operadores.
@@ -93,7 +102,7 @@ export function LoginForm({
             <p>Ingresa tus credenciales para acceder a la plataforma.</p>
             {useMocks && (
               <div className="mode-pill" role="status">
-                <span aria-hidden="true">🧪</span>
+                <span className="status-dot" aria-hidden="true" />
                 <span>Modo demostración local</span>
               </div>
             )}
@@ -101,9 +110,7 @@ export function LoginForm({
 
           {errorMessage && (
             <div className="alert-banner alert-banner--error" role="alert">
-              <span className="alert-banner__icon" aria-hidden="true">
-                ⚠️
-              </span>
+              <IconAlertCircle size={18} />
               <div className="alert-banner__body">
                 <strong>Error de autenticación:</strong> {errorMessage}
               </div>
@@ -144,14 +151,12 @@ export function LoginForm({
               className="btn btn--primary btn--full"
               disabled={isSubmitting || !email.trim() || !password.trim()}
             >
-              <span aria-hidden="true">{isSubmitting ? '⏳' : '🔐'}</span>
               <span>{isSubmitting ? 'Validando credenciales...' : 'Ingresar a Axiz Geo'}</span>
             </button>
           </form>
 
           <div className="demo-accounts-box">
             <div className="demo-accounts-header">
-              <span aria-hidden="true">⚡</span>
               <h3>Accesos rápidos de prueba</h3>
             </div>
             <p className="demo-accounts-subtitle">
@@ -170,7 +175,7 @@ export function LoginForm({
                   >
                     <div className="demo-account-card__top">
                       <span className={`role-chip role-chip--${account.role.toLowerCase()}`}>
-                        <span aria-hidden="true">{getRoleIcon(account.role)}</span>
+                        {getRoleIcon(account.role)}
                         <span>{account.badgeText}</span>
                       </span>
                       <code className="demo-account-card__email">{account.email}</code>

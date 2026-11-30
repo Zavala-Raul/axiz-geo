@@ -1,5 +1,11 @@
 import { useState } from 'react';
 import { ApiError } from '../../../shared/api/httpClient';
+import {
+  IconAlertCircle,
+  IconCheckCircle,
+  IconSearch,
+  IconTruck,
+} from '../../../shared/components/Icons';
 import type { UnitDto } from '../../../shared/types/api';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { UnitFormModal } from '../components/UnitFormModal';
@@ -125,7 +131,7 @@ export function UnitsCatalogPage() {
         <div className="section-header-card__top">
           <div>
             <div className="status-badge status-badge--navy">
-              <span aria-hidden="true">🚛</span>
+              <IconTruck size={14} />
               <span>Flota</span>
             </div>
             <h1 className="section-title">Unidades</h1>
@@ -137,12 +143,11 @@ export function UnitsCatalogPage() {
 
           {isAdmin ? (
             <button type="button" className="btn btn--primary" onClick={openCreateModal}>
-              <span aria-hidden="true">➕</span>
               <span>Nueva Unidad</span>
             </button>
           ) : (
             <div className="status-badge status-badge--sand" role="note">
-              <span aria-hidden="true">👁️</span>
+              <span className="status-dot status-dot--ring" aria-hidden="true" />
               <span>Solo consulta</span>
             </div>
           )}
@@ -150,7 +155,7 @@ export function UnitsCatalogPage() {
 
         <div className="toolbar-row">
           <div className="search-input-wrap">
-            <span aria-hidden="true">🔍</span>
+            <IconSearch size={16} />
             <input
               type="search"
               placeholder="Buscar por económico (T-101), placas, marca o modelo..."
@@ -184,7 +189,11 @@ export function UnitsCatalogPage() {
           }`}
           role="status"
         >
-          <span aria-hidden="true">{bannerFeedback.kind === 'error' ? '⚠️' : '✅'}</span>
+          {bannerFeedback.kind === 'error' ? (
+            <IconAlertCircle size={18} />
+          ) : (
+            <IconCheckCircle size={18} />
+          )}
           <div>{bannerFeedback.text}</div>
         </div>
       )}
@@ -194,7 +203,7 @@ export function UnitsCatalogPage() {
           <div className="empty-state">Cargando catálogo de unidades...</div>
         ) : unitsQuery.isError ? (
           <div className="alert-banner alert-banner--error" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <IconAlertCircle size={18} />
             <div>
               {unitsQuery.error instanceof ApiError
                 ? unitsQuery.error.message
@@ -240,12 +249,12 @@ export function UnitsCatalogPage() {
                       <td>
                         {unit.isActive ? (
                           <span className="status-badge status-badge--success">
-                            <span aria-hidden="true">🟢</span>
+                            <span className="status-dot" aria-hidden="true" />
                             <span>Activa</span>
                           </span>
                         ) : (
                           <span className="status-badge status-badge--neutral">
-                            <span aria-hidden="true">⚪</span>
+                            <span className="status-dot status-dot--ring" aria-hidden="true" />
                             <span>Inactiva</span>
                           </span>
                         )}
@@ -257,7 +266,6 @@ export function UnitsCatalogPage() {
                             className="btn btn--sm btn--secondary"
                             onClick={() => openEditModal(unit)}
                           >
-                            <span aria-hidden="true">✏️</span>
                             <span>Editar</span>
                           </button>
                           {unit.isActive && (
@@ -267,7 +275,6 @@ export function UnitsCatalogPage() {
                               onClick={() => handleDeactivate(unit)}
                               disabled={deactivateMutation.isPending}
                             >
-                              <span aria-hidden="true">🛑</span>
                               <span>Baja</span>
                             </button>
                           )}
